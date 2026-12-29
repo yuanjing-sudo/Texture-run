@@ -49,3 +49,9 @@ npm run preview
 The workflow at `.github/workflows/deploy.yml` installs dependencies, runs the TypeScript check, builds the Vite app and deploys the `dist/` directory to GitHub Pages whenever a commit reaches `main`.
 
 Vite's `base` is configured as `/Texture-run/` to ensure scripts, styles and bundled assets resolve correctly on the project Pages URL.
+
+## Scanned PBR asset pipeline
+
+Selected ground materials use locally bundled 1K scanned PBR maps from Poly Haven (CC0 1.0). The build downloads diffuse, OpenGL normal and roughness maps through the Poly Haven API; the browser loads them from the deployed site rather than hotlinking the source. Procedural maps remain the immediate fallback and continue to drive materials without a suitable scanned equivalent.
+
+Run `npm run assets:download` before `npm run build` to prepare the local asset bundle. See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for the asset register and licensing notes.
