@@ -31,6 +31,16 @@ jobs:
         run: npm install
       - name: Type-check
         run: npm run lint
+      - name: Fetch CC0 liquid Foley samples
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/audio/liquid
+          base="https://cc0-sounds.exi.software/sounds/40-cc0-water-splash-slime-sfx"
+          for file in slime_01.ogg slime_02.ogg slime_03.ogg slime_04.ogg slime_05.ogg slime_06.ogg slime_07.ogg slime_08.ogg slime_09.ogg slime_10.ogg slime_11.ogg slime_12.ogg slime_13.ogg slime_15.ogg splash_01.ogg splash_04.ogg splash_07.ogg splash_11.ogg; do
+            curl --fail --location --retry 3 --silent --show-error "$base/$file" -o "public/audio/liquid/$file"
+            test -s "public/audio/liquid/$file"
+          done
       - name: Build production site
         run: npm run build
       - name: Configure GitHub Pages
