@@ -131,9 +131,9 @@ export class AudioManager {
       this.ambientGain.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
 
-      this.createNoiseBuffers();
+      // Source audio is exclusively recorded CC0 Foley; no generated tone bed.
+      this.ambientGain.gain.value = 0;
       void this.loadFoleySamples();
-      this.startAmbientBed();
       this.applySettings();
     }
     if (this.ctx && this.ctx.state === 'suspended') {
@@ -293,7 +293,6 @@ export class AudioManager {
     }
     const ctx = this.ctx;
     const t = ctx.currentTime + delay;
-    const out = this.createPannerOrGain(pan);
     const vol = Math.min(1.4, Math.max(0.28, intensity));
     // All 20 surfaces use recorded CC0 Foley. Missing/unloaded samples fail closed.
     this.playRecordedFoley(materialId, vol, pan, t);
@@ -308,11 +307,10 @@ export class AudioManager {
     this.playFootstep(materialId, 1.2, -0.1, 0.36);
   }
 
-  playBubblePop(pitchScale = 1.0, pan = 0) {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const out = this.createPannerOrGain(pan);
-    this.synthSingleBubble(ctx, out, 0.95, pitchScale, ctx.currentTime);
+  playBubblePop(_pitchScale = 1.0, pan = 0) {
+    if (!this.canPlay() || !this.ctx) return;
+    // Bubble events use a recorded wet Foley take, not a synthesized oscillator.
+    this.playRecordedFoley('jelly', 0.95, pan, this.ctx.currentTime);
   }
 
   private createPannerOrGain(pan: number): AudioNode {
