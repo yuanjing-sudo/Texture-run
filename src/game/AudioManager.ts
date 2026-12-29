@@ -24,12 +24,27 @@ export class AudioManager {
   private currentAmbientHz = 196;
   private unlocked = false;
   private foleyBuffers = new Map<string, AudioBuffer>();
-  private readonly foleyFiles: Partial<Record<MaterialId, string[]>> = {
-    slime: ['slime_01.ogg', 'slime_04.ogg', 'slime_08.ogg', 'slime_12.ogg'],
-    jelly: ['slime_02.ogg', 'slime_06.ogg', 'slime_10.ogg', 'slime_15.ogg'],
-    honey: ['slime_03.ogg', 'slime_07.ogg', 'slime_11.ogg'],
-    water: ['splash_01.ogg', 'splash_04.ogg', 'splash_07.ogg', 'splash_11.ogg'],
-    lava: ['slime_05.ogg', 'slime_09.ogg', 'slime_13.ogg'],
+  private readonly foleyFiles: Record<MaterialId, string[]> = {
+    sand: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_001.ogg', 'kenney/impactSoft_medium_002.ogg'],
+    slime: ['liquid/slime_01.ogg', 'liquid/slime_04.ogg', 'liquid/slime_08.ogg', 'liquid/slime_12.ogg'],
+    foam: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_002.ogg', 'kenney/impactSoft_heavy_001.ogg'],
+    bubblewrap: ['kenney/impactGlass_light_000.ogg', 'kenney/impactGlass_light_002.ogg', 'kenney/impactGlass_light_004.ogg'],
+    chrome: ['kenney/impactMetal_light_000.ogg', 'kenney/impactMetal_light_002.ogg', 'kenney/impactMetal_medium_001.ogg'],
+    carpet: ['kenney/footstep_carpet_000.ogg', 'kenney/footstep_carpet_002.ogg', 'kenney/footstep_carpet_004.ogg'],
+    jelly: ['liquid/slime_02.ogg', 'liquid/slime_06.ogg', 'liquid/slime_10.ogg', 'liquid/slime_15.ogg'],
+    crystal: ['kenney/impactGlass_medium_000.ogg', 'kenney/impactGlass_medium_002.ogg', 'kenney/impactGlass_heavy_001.ogg'],
+    water: ['liquid/splash_01.ogg', 'liquid/splash_04.ogg', 'liquid/splash_07.ogg', 'liquid/splash_11.ogg'],
+    leaves: ['kenney/footstep_grass_000.ogg', 'kenney/footstep_grass_002.ogg', 'kenney/footstep_grass_004.ogg'],
+    snow: ['kenney/footstep_snow_000.ogg', 'kenney/footstep_snow_002.ogg', 'kenney/footstep_snow_004.ogg'],
+    honey: ['liquid/slime_03.ogg', 'liquid/slime_07.ogg', 'liquid/slime_11.ogg'],
+    lava: ['liquid/slime_05.ogg', 'liquid/slime_09.ogg', 'liquid/slime_13.ogg'],
+    velvet: ['kenney/footstep_carpet_001.ogg', 'kenney/footstep_carpet_003.ogg', 'kenney/footstep_carpet_004.ogg'],
+    moss: ['kenney/footstep_grass_001.ogg', 'kenney/footstep_grass_003.ogg', 'kenney/footstep_grass_004.ogg'],
+    pebbles: ['kenney/impactMining_000.ogg', 'kenney/impactMining_002.ogg', 'kenney/impactMining_004.ogg'],
+    confetti: ['kenney/impactTin_medium_000.ogg', 'kenney/impactTin_medium_002.ogg', 'kenney/impactMetal_light_003.ogg'],
+    clay: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_002.ogg', 'kenney/impactSoft_medium_004.ogg'],
+    ice: ['kenney/impactGlass_heavy_000.ogg', 'kenney/impactGlass_heavy_002.ogg', 'kenney/impactGlass_medium_004.ogg'],
+    grass: ['kenney/footstep_grass_000.ogg', 'kenney/footstep_grass_002.ogg', 'kenney/footstep_grass_004.ogg'],
   };
 
   constructor(settings: AudioSettings) {
@@ -132,13 +147,13 @@ export class AudioManager {
     const files = new Set(Object.values(this.foleyFiles).flat());
     await Promise.all([...files].map(async (file) => {
       try {
-        const response = await fetch(`${import.meta.env.BASE_URL}audio/liquid/${file}`);
+        const response = await fetch(`${import.meta.env.BASE_URL}audio/${file}`);
         if (!response.ok) return;
         const data = await response.arrayBuffer();
         const decoded = await this.ctx!.decodeAudioData(data);
         this.foleyBuffers.set(file, decoded);
       } catch {
-        // Keep procedural synthesis as a resilient fallback if a sample is unavailable.
+        // A missing sample is silent; never substitute a synthetic procedural footstep.
       }
     }));
   }
@@ -280,30 +295,8 @@ export class AudioManager {
     const t = ctx.currentTime + delay;
     const out = this.createPannerOrGain(pan);
     const vol = Math.min(1.4, Math.max(0.28, intensity));
-    if (this.playRecordedFoley(materialId, vol, pan, t)) return;
-
-    switch (materialId) {
-      case 'sand': this.synthSand(ctx, out, vol, t); break;
-      case 'slime': this.synthSlime(ctx, out, vol, t); break;
-      case 'foam': this.synthFoam(ctx, out, vol, t); break;
-      case 'bubblewrap': this.synthBubbleCluster(ctx, out, vol, t); break;
-      case 'chrome': this.synthChrome(ctx, out, vol, t); break;
-      case 'carpet': this.synthCarpet(ctx, out, vol, t); break;
-      case 'jelly': this.synthJelly(ctx, out, vol, t); break;
-      case 'crystal': this.synthCrystal(ctx, out, vol, t); break;
-      case 'water': this.synthWater(ctx, out, vol, t); break;
-      case 'leaves': this.synthLeaves(ctx, out, vol, t); break;
-      case 'snow': this.synthSnow(ctx, out, vol, t); break;
-      case 'honey': this.synthHoney(ctx, out, vol, t); break;
-      case 'lava': this.synthLava(ctx, out, vol, t); break;
-      case 'velvet': this.synthVelvet(ctx, out, vol, t); break;
-      case 'moss': this.synthMoss(ctx, out, vol, t); break;
-      case 'pebbles': this.synthPebbles(ctx, out, vol, t); break;
-      case 'confetti': this.synthConfetti(ctx, out, vol, t); break;
-      case 'clay': this.synthClay(ctx, out, vol, t); break;
-      case 'ice': this.synthIce(ctx, out, vol, t); break;
-      case 'grass': this.synthGrass(ctx, out, vol, t); break;
-    }
+    // All 20 surfaces use recorded CC0 Foley. Missing/unloaded samples fail closed.
+    this.playRecordedFoley(materialId, vol, pan, t);
   }
 
   /** Plays a rhythmic 3-step stereo close-mic'd ASMR audition right on the Web Audio clock */
