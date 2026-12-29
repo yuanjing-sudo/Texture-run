@@ -192,6 +192,9 @@ export class DeformableSurface {
       emissiveIntensity: def.emissiveIntensity,
       transparent: def.transparent,
       opacity: def.opacity,
+      transmission: materialId === 'water' ? 0.34 : materialId === 'slime' ? 0.18 : materialId === 'jelly' ? 0.28 : materialId === 'honey' ? 0.12 : 0,
+      thickness: materialId === 'water' ? 0.72 : materialId === 'slime' ? 0.48 : materialId === 'jelly' ? 0.62 : materialId === 'honey' ? 0.38 : 0,
+      ior: materialId === 'water' || materialId === 'jelly' ? 1.333 : materialId === 'honey' || materialId === 'slime' ? 1.38 : 1.5,
     });
 
     this.mesh = new THREE.Mesh(geo, this.material);
@@ -250,6 +253,9 @@ export class DeformableSurface {
     this.material.emissiveIntensity = def.emissiveIntensity;
     this.material.transparent = def.transparent;
     this.material.opacity = def.opacity;
+    this.material.transmission = materialId === 'water' ? 0.34 : materialId === 'slime' ? 0.18 : materialId === 'jelly' ? 0.28 : materialId === 'honey' ? 0.12 : 0;
+    this.material.thickness = materialId === 'water' ? 0.72 : materialId === 'slime' ? 0.48 : materialId === 'jelly' ? 0.62 : materialId === 'honey' ? 0.38 : 0;
+    this.material.ior = materialId === 'water' || materialId === 'jelly' ? 1.333 : materialId === 'honey' || materialId === 'slime' ? 1.38 : 1.5;
     this.material.needsUpdate = true;
 
     this.resetDeformation();
@@ -772,11 +778,13 @@ export class DeformableSurface {
             disp += imp.strength * 0.44 * falloff * (wave * imp.elasticity + dip);
           } else {
             // Liquid chrome / slime / water expanding circular ripples
-            const waveFront = imp.age * 6.2;
+            const waveFront = imp.age * (this.materialId === 'water' ? 7.8 : 6.6);
             const ringDist = Math.abs(dist - waveFront);
-            const ringEnv = Math.exp(-ringDist * ringDist * 1.8) * Math.exp(-imp.age * imp.decay);
-            const centerDip = Math.exp(-distSq / (imp.radius * imp.radius * 0.65)) * Math.exp(-imp.age * 3.8);
-            disp += imp.strength * 0.32 * (Math.sin((dist - waveFront) * 5.2) * ringEnv * imp.elasticity - centerDip * 0.8);
+            const ringEnv = Math.exp(-ringDist * ringDist * 2.15) * Math.exp(-imp.age * imp.decay * 0.82);
+            const centerDip = Math.exp(-distSq / (imp.radius * imp.radius * 0.58)) * Math.exp(-imp.age * 3.4);
+            const secondaryWave = Math.sin((dist - waveFront * 0.62) * 8.4 + imp.age * 2.2) *
+              Math.exp(-Math.abs(dist - waveFront * 0.62) * 2.8) * Math.exp(-imp.age * imp.decay);
+            disp += imp.strength * (0.38 * (Math.sin((dist - waveFront) * 6.1) * ringEnv * imp.elasticity - centerDip * 0.88) + 0.055 * secondaryWave);
           }
         }
 
