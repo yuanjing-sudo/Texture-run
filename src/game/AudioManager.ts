@@ -23,6 +23,14 @@ export class AudioManager {
   private settings: AudioSettings;
   private currentAmbientHz = 196;
   private unlocked = false;
+  private foleyBuffers = new Map<string, AudioBuffer>();
+  private readonly foleyFiles: Partial<Record<MaterialId, string[]>> = {
+    slime: ['slime_01.ogg', 'slime_04.ogg', 'slime_08.ogg', 'slime_12.ogg'],
+    jelly: ['slime_02.ogg', 'slime_06.ogg', 'slime_10.ogg', 'slime_15.ogg'],
+    honey: ['slime_03.ogg', 'slime_07.ogg', 'slime_11.ogg'],
+    water: ['splash_01.ogg', 'splash_04.ogg', 'splash_07.ogg', 'splash_11.ogg'],
+    lava: ['slime_05.ogg', 'slime_09.ogg', 'slime_13.ogg'],
+  };
 
   constructor(settings: AudioSettings) {
     this.settings = { ...settings };
@@ -109,6 +117,7 @@ export class AudioManager {
       this.masterGain.connect(this.ctx.destination);
 
       this.createNoiseBuffers();
+      void this.loadFoleySamples();
       this.startAmbientBed();
       this.applySettings();
     }
@@ -116,6 +125,52 @@ export class AudioManager {
       this.ctx.resume().catch(() => {});
     }
     this.unlocked = true;
+  }
+
+  private async loadFoleySamples() {
+    if (!this.ctx || typeof fetch === 'undefined') return;
+    const files = new Set(Object.values(this.foleyFiles).flat());
+    await Promise.all([...files].map(async (file) => {
+      try {
+        const response = await fetch(`${import.meta.env.BASE_URL}audio/liquid/${file}`);
+        if (!response.ok) return;
+        const data = await response.arrayBuffer();
+        const decoded = await this.ctx!.decodeAudioData(data);
+        this.foleyBuffers.set(file, decoded);
+      } catch {
+        // Keep procedural synthesis as a resilient fallback if a sample is unavailable.
+      }
+    }));
+  }
+
+  private playRecordedFoley(materialId: MaterialId, intensity: number, pan: number, t: number): boolean {
+    const files = this.foleyFiles[materialId];
+    if (!files?.length || !this.ctx || !this.sfxGain) return false;
+    const available = files.filter((file) => this.foleyBuffers.has(file));
+    if (!available.length) return false;
+    const file = available[Math.floor(Math.random() * available.length)];
+    const buffer = this.foleyBuffers.get(file)!;
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = randRange(0.91, 1.09);
+    const gain = this.ctx.createGain();
+    const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+    const level = Math.min(1.35, Math.max(0.2, intensity)) * randRange(0.78, 0.98);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(level * 0.82, t + 0.012);
+    gain.gain.setTargetAtTime(level * 0.58, t + 0.035, 0.075);
+    gain.gain.setTargetAtTime(0.0001, t + Math.max(0.12, buffer.duration * 0.72), 0.12);
+    source.connect(gain);
+    if (panner) {
+      panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+      gain.connect(panner);
+      panner.connect(this.sfxGain);
+    } else {
+      gain.connect(this.sfxGain);
+    }
+    source.start(t);
+    source.stop(t + Math.min(buffer.duration, 2.4));
+    return true;
   }
 
   private createNoiseBuffers() {
@@ -225,6 +280,7 @@ export class AudioManager {
     const t = ctx.currentTime + delay;
     const out = this.createPannerOrGain(pan);
     const vol = Math.min(1.4, Math.max(0.28, intensity));
+    if (this.playRecordedFoley(materialId, vol, pan, t)) return;
 
     switch (materialId) {
       case 'sand': this.synthSand(ctx, out, vol, t); break;
