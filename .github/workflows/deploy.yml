@@ -41,6 +41,8 @@ jobs:
             curl --fail --location --retry 3 --silent --show-error "$base/$file" -o "public/audio/liquid/$file"
             test -s "public/audio/liquid/$file"
           done
+      - name: Fetch curated CC0 PBR materials
+        run: npm run assets:download
       - name: Build production site
         run: npm run build
       - name: Configure GitHub Pages
