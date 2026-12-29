@@ -1,0 +1,6 @@
+{
+  "name": "TEXTURE RUN",
+  "description": "Feel every step. A 3D tactile endless runner where kinetic sand, slime, bubble wrap, jelly, liquid chrome, foam, carpet, crystal, water, and autumn leaves react under your feet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
