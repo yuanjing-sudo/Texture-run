@@ -185,7 +185,7 @@ export class GameEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.toneMappingExposure = 1.16;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -204,6 +204,7 @@ export class GameEngine {
     // Procedural Studio Environment reflections (RoomEnvironment)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 1.18;
     pmrem.dispose();
 
     // Gradient sky dome matched to biome horizon
@@ -227,12 +228,19 @@ export class GameEngine {
         uniform vec3 bottomColor;
         varying vec3 vWorldPos;
         void main() {
-          float h = clamp(normalize(vWorldPos).y * 1.45 + 0.12, 0.0, 1.0);
-          gl_FragColor = vec4(mix(bottomColor, topColor, smoothstep(0.0, 1.0, h)), 1.0);
+          vec3 viewDir = normalize(vWorldPos);
+          float h = clamp(viewDir.y * 1.45 + 0.12, 0.0, 1.0);
+          vec3 sky = mix(bottomColor, topColor, smoothstep(0.0, 1.0, h));
+          float horizonGlow = exp(-abs(viewDir.y) * 8.0);
+          float sunDisc = pow(max(dot(viewDir, normalize(vec3(-0.32, 0.42, -0.85))), 0.0), 220.0);
+          float sunHalo = pow(max(dot(viewDir, normalize(vec3(-0.32, 0.42, -0.85))), 0.0), 10.0);
+          sky += vec3(1.0, 0.66, 0.40) * horizonGlow * 0.13;
+          sky += vec3(1.0, 0.86, 0.65) * (sunDisc * 1.35 + sunHalo * 0.12);
+          gl_FragColor = vec4(sky, 1.0);
         }
       `,
     });
-    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(180, 20, 12), this.skyMat);
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 32), this.skyMat);
     this.scene.add(skyDome);
 
     // Balanced 3-point studio lighting rig
@@ -252,6 +260,7 @@ export class GameEngine {
     this.keyLight.shadow.camera.bottom = -18;
     this.keyLight.shadow.bias = -0.0004;
     this.keyLight.shadow.normalBias = 0.025;
+    this.keyLight.shadow.radius = 3.2;
     this.scene.add(this.keyLight);
 
     this.rimLight = new THREE.DirectionalLight('#ff70a6', 1.18);
