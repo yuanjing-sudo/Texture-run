@@ -412,9 +412,9 @@ export class ProceduralTextures {
         if (targets.length === 0) continue;
 
         const channels = [
-          { path: maps.albedo, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.map.image = image; set.map.needsUpdate = true; } },
-          { path: maps.normal, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.normalMap.image = image; set.normalMap.needsUpdate = true; } },
-          { path: maps.roughness, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.roughnessMap.image = image; set.roughnessMap.needsUpdate = true; } },
+          { path: maps.albedo, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.map.image = image as unknown as HTMLCanvasElement; set.map.needsUpdate = true; } },
+          { path: maps.normal, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.normalMap.image = image as unknown as HTMLCanvasElement; set.normalMap.needsUpdate = true; } },
+          { path: maps.roughness, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.roughnessMap.image = image as unknown as HTMLCanvasElement; set.roughnessMap.needsUpdate = true; } },
         ];
 
         for (const channel of channels) {
