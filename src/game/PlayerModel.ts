@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CHARACTER_SKINS } from './MaterialRegistry';
 import type { ProceduralTextures } from './ProceduralTextures';
 import type { CharacterSkinDef } from './types';
@@ -78,20 +79,20 @@ export class PlayerModel {
     this.eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
     // 1. Torso (primary silhouette)
-    const torsoGeo = new THREE.CapsuleGeometry(0.4, 0.42, 8, 16);
+    const torsoGeo = new THREE.CapsuleGeometry(0.4, 0.42, 12, 28);
     const torso = new THREE.Mesh(torsoGeo, this.bodyMat);
     torso.position.y = 0.88;
     torso.castShadow = true;
     this.bodyPivot.add(torso);
 
     // 2. Belly patch & tactile belt ring (secondary detail, varied roughness)
-    const bellyGeo = new THREE.SphereGeometry(0.32, 14, 12);
+    const bellyGeo = new THREE.SphereGeometry(0.32, 24, 20);
     const belly = new THREE.Mesh(bellyGeo, this.bellyMat);
     belly.position.set(0, 0.84, -0.18);
     belly.scale.set(0.95, 1.08, 0.65);
     this.bodyPivot.add(belly);
 
-    const beltGeo = new THREE.TorusGeometry(0.39, 0.055, 8, 20);
+    const beltGeo = new THREE.TorusGeometry(0.39, 0.055, 12, 36);
     beltGeo.rotateX(Math.PI / 2);
     const belt = new THREE.Mesh(beltGeo, this.accentMat);
     belt.position.y = 0.68;
@@ -101,19 +102,19 @@ export class PlayerModel {
     this.headGroup.position.set(0, 1.5, 0);
     this.bodyPivot.add(this.headGroup);
 
-    const headGeo = new THREE.SphereGeometry(0.43, 18, 14);
+    const headGeo = new THREE.SphereGeometry(0.43, 32, 24);
     const head = new THREE.Mesh(headGeo, this.bodyMat);
     head.scale.set(1.06, 0.96, 1.0);
     head.castShadow = true;
     this.headGroup.add(head);
 
     // 4. Beveled visor faceplate + expressive blinking eyes (faces -Z running direction)
-    const visorGeo = new THREE.BoxGeometry(0.62, 0.3, 0.18);
+    const visorGeo = new RoundedBoxGeometry(0.62, 0.3, 0.18, 4, 0.065);
     const visor = new THREE.Mesh(visorGeo, this.visorMat);
     visor.position.set(0, 0.02, -0.36);
     this.headGroup.add(visor);
 
-    const eyeGeo = new THREE.CapsuleGeometry(0.048, 0.065, 4, 8);
+    const eyeGeo = new THREE.CapsuleGeometry(0.048, 0.065, 8, 14);
     this.eyeLeft = new THREE.Mesh(eyeGeo, this.eyeMat);
     this.eyeLeft.position.set(-0.15, 0.03, -0.46);
     this.eyeRight = new THREE.Mesh(eyeGeo, this.eyeMat);
@@ -121,7 +122,7 @@ export class PlayerModel {
     this.headGroup.add(this.eyeLeft, this.eyeRight);
 
     // Cheek blushes (cute readable accent facing back side too via rim scarf)
-    const scarfGeo = new THREE.TorusGeometry(0.32, 0.085, 8, 18);
+    const scarfGeo = new THREE.TorusGeometry(0.32, 0.085, 12, 32);
     scarfGeo.rotateX(Math.PI / 2);
     const scarf = new THREE.Mesh(scarfGeo, this.accentMat);
     scarf.position.y = 1.2;
@@ -135,8 +136,8 @@ export class PlayerModel {
     // 6. Articulated Arms with rounded mittens
     this.armLeft.position.set(-0.46, 1.05, 0);
     this.armRight.position.set(0.46, 1.05, 0);
-    const upperArmGeo = new THREE.CapsuleGeometry(0.11, 0.28, 6, 10);
-    const handGeo = new THREE.SphereGeometry(0.125, 10, 8);
+    const upperArmGeo = new THREE.CapsuleGeometry(0.11, 0.28, 8, 16);
+    const handGeo = new THREE.SphereGeometry(0.125, 20, 16);
 
     const lArmMesh = new THREE.Mesh(upperArmGeo, this.bodyMat);
     lArmMesh.position.y = -0.18;
@@ -157,9 +158,9 @@ export class PlayerModel {
     this.legLeft.position.set(-0.2, 0.56, 0);
     this.legRight.position.set(0.2, 0.56, 0);
 
-    const thighGeo = new THREE.CapsuleGeometry(0.12, 0.24, 6, 10);
-    const shoeGeo = new THREE.BoxGeometry(0.26, 0.16, 0.42);
-    const soleGeo = new THREE.BoxGeometry(0.28, 0.06, 0.44);
+    const thighGeo = new THREE.CapsuleGeometry(0.12, 0.24, 8, 16);
+    const shoeGeo = new RoundedBoxGeometry(0.26, 0.16, 0.42, 3, 0.045);
+    const soleGeo = new RoundedBoxGeometry(0.28, 0.06, 0.44, 3, 0.02);
     const soleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
 
     const buildLeg = (grp: THREE.Group) => {
