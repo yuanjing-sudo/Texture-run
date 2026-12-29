@@ -69,7 +69,7 @@ for (const asset of assets) {
 
   const entry = {};
   for (const [mapName, url] of Object.entries(maps)) {
-    const path = `/assets/materials/${asset.slug}/${mapName}.jpg`;
+    const path = `assets/materials/${asset.slug}/${mapName}.jpg`;
     const bytes = await download(url, join(outputRoot, asset.slug, `${mapName}.jpg`));
     entry[mapName] = path;
     console.log(`Downloaded ${asset.id} ${mapName}: ${Math.round(bytes / 1024)} KiB`);
