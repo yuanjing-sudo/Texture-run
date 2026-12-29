@@ -365,6 +365,10 @@ export class ProceduralTextures {
         break;
     }
 
+    // A final multi-scale micro-surface pass breaks the overly clean, synthetic look.
+    // It is deterministic and tileable, and feeds albedo, height/normal and roughness together.
+    this.applyMicroSurfaceDetail(id, colCtx, bmpCtx, rghCtx, size);
+
     const relief = RELIEF_SPEC[id];
     const normalCanvas = buildNormalMapFromHeight(bmpC, size, relief.normal, colCtx, relief.ao);
 
@@ -420,6 +424,91 @@ export class ProceduralTextures {
     col.putImageData(colImg, 0, 0);
     bmp.putImageData(bmpImg, 0, 0);
     rgh.putImageData(rghImg, 0, 0);
+  }
+
+
+  /**
+   * Adds physically coherent, tileable micro-variation to every material map.
+   * The same grain field influences albedo, relief and roughness so highlights
+   * respond to the visible grain instead of looking like painted noise.
+   */
+  private applyMicroSurfaceDetail(
+    id: MaterialId,
+    color: CanvasRenderingContext2D,
+    height: CanvasRenderingContext2D,
+    roughness: CanvasRenderingContext2D,
+    size: number
+  ): void {
+    const profiles: Record<MaterialId, { albedo: number; relief: number; rough: number; seed: number }> = {
+      sand:      { albedo: 12, relief: 0.045, rough: 0.075, seed: 3101 },
+      slime:     { albedo: 5,  relief: 0.012, rough: 0.025, seed: 3102 },
+      foam:      { albedo: 8,  relief: 0.035, rough: 0.055, seed: 3103 },
+      bubblewrap:{ albedo: 4,  relief: 0.012, rough: 0.025, seed: 3104 },
+      chrome:    { albedo: 3,  relief: 0.009, rough: 0.018, seed: 3105 },
+      carpet:    { albedo: 10, relief: 0.052, rough: 0.085, seed: 3106 },
+      jelly:     { albedo: 5,  relief: 0.016, rough: 0.025, seed: 3107 },
+      crystal:   { albedo: 9,  relief: 0.038, rough: 0.065, seed: 3108 },
+      water:     { albedo: 4,  relief: 0.012, rough: 0.02,  seed: 3109 },
+      leaves:    { albedo: 12, relief: 0.05,  rough: 0.08,  seed: 3110 },
+      snow:      { albedo: 9,  relief: 0.04,  rough: 0.075, seed: 3111 },
+      honey:     { albedo: 5,  relief: 0.014, rough: 0.025, seed: 3112 },
+      lava:      { albedo: 9,  relief: 0.04,  rough: 0.065, seed: 3113 },
+      velvet:    { albedo: 8,  relief: 0.03,  rough: 0.07,  seed: 3114 },
+      moss:      { albedo: 13, relief: 0.055, rough: 0.09,  seed: 3115 },
+      pebbles:   { albedo: 10, relief: 0.045, rough: 0.07,  seed: 3116 },
+      confetti:  { albedo: 4,  relief: 0.012, rough: 0.025, seed: 3117 },
+      clay:      { albedo: 12, relief: 0.048, rough: 0.075, seed: 3118 },
+      ice:       { albedo: 7,  relief: 0.032, rough: 0.07,  seed: 3119 },
+      grass:     { albedo: 12, relief: 0.052, rough: 0.085, seed: 3120 },
+    };
+    const profile = profiles[id];
+    const colorImage = color.getImageData(0, 0, size, size);
+    const heightImage = height.getImageData(0, 0, size, size);
+    const roughImage = roughness.getImageData(0, 0, size, size);
+    const c = colorImage.data;
+    const h = heightImage.data;
+    const r = roughImage.data;
+    const coarsePeriod = Math.ceil(size / 12);
+    const midPeriod = Math.ceil(size / 3);
+
+    for (let y = 0; y < size; y++) {
+      const cy = Math.floor(y / 12);
+      const my = Math.floor(y / 3);
+      for (let x = 0; x < size; x++) {
+        const cx = Math.floor(x / 12);
+        const mx = Math.floor(x / 3);
+        const i = (y * size + x) * 4;
+
+        // Correlated 12px/3px grain plus a restrained single-pixel mineral/fibre grain.
+        const broad = tileHash(cx, cy, coarsePeriod, profile.seed) - 0.5;
+        const mid = tileHash(mx, my, midPeriod, profile.seed + 17) - 0.5;
+        const fine = tileHash(x, y, size, profile.seed + 31) - 0.5;
+        const grain = broad * 0.32 + mid * 0.48 + fine * 0.20;
+
+        // Neutral luminance modulation retains the material's hue while breaking flat,
+        // computer-perfect colour fields. Height and roughness use the same grain field.
+        const tone = grain * profile.albedo;
+        c[i] = clampByte(c[i] + tone);
+        c[i + 1] = clampByte(c[i + 1] + tone * 0.94);
+        c[i + 2] = clampByte(c[i + 2] + tone * 0.86);
+
+        const reliefNoise = grain * profile.relief * 255;
+        const heightByte = clampByte(h[i] + reliefNoise);
+        h[i] = heightByte;
+        h[i + 1] = heightByte;
+        h[i + 2] = heightByte;
+
+        const roughNoise = grain * profile.rough * 255;
+        const roughByte = clampByte(r[i] + roughNoise);
+        r[i] = roughByte;
+        r[i + 1] = roughByte;
+        r[i + 2] = roughByte;
+      }
+    }
+
+    color.putImageData(colorImage, 0, 0);
+    height.putImageData(heightImage, 0, 0);
+    roughness.putImageData(roughImage, 0, 0);
   }
 
   private drawSand(col: CanvasRenderingContext2D, bmp: CanvasRenderingContext2D, rgh: CanvasRenderingContext2D, s: number) {
