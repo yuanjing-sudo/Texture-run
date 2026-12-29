@@ -259,6 +259,7 @@ export class ProceduralTextures {
   private radialShadow: THREE.CanvasTexture | null = null;
   private softGlow: THREE.CanvasTexture | null = null;
   private anisotropy: number;
+  private externalLoadStarted = false;
 
   constructor(anisotropy: number) {
     this.anisotropy = Math.min(16, Math.max(1, anisotropy));
@@ -295,7 +296,10 @@ export class ProceduralTextures {
   getSet(id: MaterialId, repeatX = 2, repeatY = 4): ProceduralTextureSet {
     const key = `${id}_${repeatX}_${repeatY}`;
     const cached = this.cache.get(key);
-    if (cached) return cached;
+    if (cached) {
+      void this.loadScannedMaterials();
+      return cached;
+    }
 
     const size = 512;
     const [colC, colCtx] = makeCanvas(size);
@@ -379,7 +383,55 @@ export class ProceduralTextures {
       bumpMap: configureTexture(new THREE.CanvasTexture(bmpC), false, this.anisotropy, repeatX, repeatY),
     };
     this.cache.set(key, set);
+    void this.loadScannedMaterials();
     return set;
+  }
+
+  /**
+   * Replaces selected hero surfaces with locally bundled, scanned CC0 PBR maps.
+   * Procedural maps remain the immediate fallback and continue to cover materials
+   * for which a suitable scanned surface would be visually inappropriate.
+   */
+  private async loadScannedMaterials(): Promise<void> {
+    if (this.externalLoadStarted || typeof window === 'undefined') return;
+    this.externalLoadStarted = true;
+
+    try {
+      const baseUrl = import.meta.env.BASE_URL || '/';
+      const response = await fetch(`${baseUrl}assets/materials/manifest.json`, { cache: 'force-cache' });
+      if (!response.ok) return;
+      const manifest = await response.json() as {
+        materials?: Record<string, { albedo?: string; normal?: string; roughness?: string }>;
+      };
+      const loader = new THREE.TextureLoader();
+
+      for (const [materialId, maps] of Object.entries(manifest.materials ?? {})) {
+        const targets = [...this.cache.entries()]
+          .filter(([key]) => key.startsWith(`${materialId}_`))
+          .map(([, set]) => set);
+        if (targets.length === 0) continue;
+
+        const channels = [
+          { path: maps.albedo, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.map.image = image as unknown as HTMLCanvasElement; set.map.needsUpdate = true; } },
+          { path: maps.normal, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.normalMap.image = image as unknown as HTMLCanvasElement; set.normalMap.needsUpdate = true; } },
+          { path: maps.roughness, apply: (set: ProceduralTextureSet, image: HTMLImageElement) => { set.roughnessMap.image = image as unknown as HTMLCanvasElement; set.roughnessMap.needsUpdate = true; } },
+        ];
+
+        for (const channel of channels) {
+          if (!channel.path) continue;
+          try {
+            const loaded = await loader.loadAsync(`${baseUrl}${channel.path}`);
+            const image = loaded.image as HTMLImageElement;
+            for (const target of targets) channel.apply(target, image);
+            loaded.dispose();
+          } catch (error) {
+            console.warn(`Texture Run: scanned ${materialId} map unavailable; using procedural fallback.`, error);
+          }
+        }
+      }
+    } catch (error) {
+      console.warn('Texture Run: scanned PBR library unavailable; using procedural materials.', error);
+    }
   }
 
   /** Fast pixel-field helper producing cohesive seamless albedo + height + roughness maps */
