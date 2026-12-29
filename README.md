@@ -1,24 +1,51 @@
 # TEXTURE RUN — Feel Every Step
 
-A tactile, colourful 3D endless-runner prototype built with Three.js and deployed as a static GitHub Pages site.
+**TEXTURE RUN** is a tactile 3D endless runner built with React, TypeScript, Three.js and Vite. Race through surreal material worlds where footsteps, impacts and movement trigger distinct surface reactions.
 
-## Play
-Once GitHub Pages deployment completes:
+## Live game
+
 https://yuanjing-sudo.github.io/Texture-run/
 
+The site is deployed from the `main` branch using GitHub Actions and GitHub Pages.
+
+## Gameplay
+
+- Three-lane endless running with lane switching, jumping and sliding.
+- Procedural material worlds and transitions.
+- Material-specific footstep interactions, particles and audio.
+- Combo scoring, texture streaks, near misses and Golden Rush.
+- Unlockable characters, trails, tokens, collection and challenges.
+- Interactive Texture Laboratory for experimenting with materials and combinations.
+- Responsive desktop and mobile controls.
+
 ## Controls
-- **Desktop:** ← / → or A / D to change lanes; ↑ / Space to jump; ↓ to slide; Esc to pause.
-- **Mobile:** Swipe left/right to change lanes, up to jump, down to slide.
 
-## Current prototype
-- Responsive Three.js scene and mobile touch controls.
-- Three-lane endless-runner movement.
-- Procedural surface sequence: kinetic sand, slime, bubble wrap, jelly, foam and liquid chrome.
-- Footstep ripples and material-coloured particle bursts.
-- Obstacles, distance, score, streak, pause and restart flows.
+| Action | Desktop | Mobile |
+|---|---|---|
+| Move left/right | A/D or arrow keys | Swipe left/right |
+| Jump | Space or W/↑ | Swipe up |
+| Slide | S or ↓ | Swipe down |
+| Pause | Esc | Pause button |
 
-## Development
-This is a dependency-light static page. Three.js is loaded from jsDelivr at runtime, so an internet connection is required.
+## Local development
 
-## GitHub Pages
-The workflow in `.github/workflows/deploy.yml` deploys the repository root to GitHub Pages whenever changes reach `main`.
+Requirements: Node.js 22+ and npm.
+
+```bash
+npm ci
+npm run dev
+```
+
+Production checks:
+
+```bash
+npm run lint
+npm run build
+npm run preview
+```
+
+## GitHub Pages deployment
+
+The workflow at `.github/workflows/deploy.yml` installs dependencies, runs the TypeScript check, builds the Vite app and deploys the `dist/` directory to GitHub Pages whenever a commit reaches `main`.
+
+Vite's `base` is configured as `/Texture-run/` to ensure scripts, styles and bundled assets resolve correctly on the project Pages URL.
