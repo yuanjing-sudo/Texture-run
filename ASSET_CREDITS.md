@@ -2,13 +2,20 @@
 
 Texture Run uses selected scanned material maps from [Poly Haven](https://polyhaven.com/).
 
-All listed Poly Haven assets are released under **CC0 1.0** by their creators. The game bundles 1K JPEG PBR maps (diffuse/albedo, OpenGL normal, roughness) during the production build. The original asset pages remain the source of truth for provenance and licensing.
+All listed Poly Haven assets are released under **CC0 1.0** by their creators. The game bundles 2K-preferred JPEG PBR maps (diffuse/albedo, OpenGL normal, roughness) during the production build. The original asset pages remain the source of truth for provenance and licensing.
 
 | Game material | Source asset | Asset page | Bundled maps |
 |---|---|---|---|
-| Sand | Rock Ground 02 | https://polyhaven.com/a/rock_ground_02 | Albedo, normal (GL), roughness |
-| Pebbles | Rocks Ground 01 | https://polyhaven.com/a/rocks_ground_01 | Albedo, normal (GL), roughness |
+| Sand | Sand 01 | https://polyhaven.com/a/sand_01 | Albedo, normal (GL), roughness |
+| Foam | Polystyrene | https://polyhaven.com/a/polystyrene | Albedo, normal (GL), roughness |
+| Carpet | Dirty Carpet | https://polyhaven.com/a/dirty_carpet | Albedo, normal (GL), roughness |
+| Chrome / Confetti | Metal Plate 02 | https://polyhaven.com/a/metal_plate_02 | Albedo, normal (GL), roughness |
+| Leaves | Leaves Forest Ground | https://polyhaven.com/a/leaves_forest_ground | Albedo, normal (GL), roughness |
+| Snow | Snow 02 | https://polyhaven.com/a/snow_02 | Albedo, normal (GL), roughness |
+| Lava crust | Volcanic Rock Tiles | https://polyhaven.com/a/volcanic_rock_tiles | Albedo, normal (GL), roughness |
+| Velvet | Velour Velvet | https://polyhaven.com/a/velour_velvet | Albedo, normal (GL), roughness |
 | Moss | Mud Forest | https://polyhaven.com/a/mud_forest | Albedo, normal (GL), roughness |
+| Pebbles | Rocks Ground 02 | https://polyhaven.com/a/rocks_ground_02 | Albedo, normal (GL), roughness |
 | Clay | Red Dirt Mud 01 | https://polyhaven.com/a/red_dirt_mud_01 | Albedo, normal (GL), roughness |
 | Grass | Forest Ground 04 | https://polyhaven.com/a/forest_ground_04 | Albedo, normal (GL), roughness |
 
@@ -21,3 +28,13 @@ The asset preparation script resolves the current downloadable URLs through the 
 - API documentation: https://polyhaven.com/our-api
 - The source asset page should be checked again before adding or replacing an asset.
 - CC0 does not grant trademark or other third-party rights that may apply to depicted branded content. These selected natural ground materials are used as generic surface textures.
+
+
+## Recorded game Foley
+
+All 20 playable surfaces are assigned recorded samples rather than generated footstep synthesis:
+
+- **Kenney Impact Sounds** — CC0 1.0; recorded material footsteps and impacts, downloaded at build time from the official pack. The build selects only the samples used by the game. Source: https://kenney.nl/assets/impact-sounds
+- **CC0 Sounds / 40 CC0 Water Splash & Slime SFX** — CC0 sample files used for liquid surfaces. Source: https://cc0-sounds.exi.software/sounds/40-cc0-water-splash-slime-sfx
+
+The runtime loads the selected files as local assets. If a file fails to load, that surface is silent rather than falling back to synthesized footsteps. The audio mapping intentionally uses the closest available recorded Foley category for fantasy surfaces; those mappings are documented in `src/game/AudioManager.ts`.
