@@ -25,6 +25,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Fetch licensed PBR assets
+        if: hashFiles('scripts/fetch-polyhaven-assets.mjs') != ''
         run: npm run assets:download
       - name: Type-check
         run: npm run lint
