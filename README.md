@@ -32,7 +32,7 @@ The site is deployed from the `main` branch using GitHub Actions and GitHub Page
 Requirements: Node.js 22+ and npm.
 
 ```bash
-npm ci
+npm install
 npm run dev
 ```
 
