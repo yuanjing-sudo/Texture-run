@@ -113,7 +113,7 @@ export class WorldGenerator {
     for (let i = 0; i < CHUNK_COUNT; i++) {
       const zCenter = 10 - i * CHUNK_LENGTH;
       const matId = MATERIAL_ORDER[i % 2 === 0 ? 0 : 1];
-      const surface = new DeformableSurface(TRACK_WIDTH, CHUNK_LENGTH, 18, 22, matId, textures, 2, 4);
+      const surface = new DeformableSurface(TRACK_WIDTH, CHUNK_LENGTH, 42, 56, matId, textures, 2, 4);
       surface.group.position.set(0, 0, zCenter);
       this.group.add(surface.group);
 
