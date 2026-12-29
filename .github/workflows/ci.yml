@@ -1,0 +1,33 @@
+name: Pull request validation
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: texture-run-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Fetch licensed PBR assets
+        if: hashFiles('scripts/fetch-polyhaven-assets.mjs') != ''
+        run: npm run assets:download
+      - name: Type-check
+        run: npm run lint
+      - name: Production build
+        run: npm run build
