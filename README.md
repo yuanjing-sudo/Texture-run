@@ -1,0 +1,51 @@
+# TEXTURE RUN — Feel Every Step
+
+**TEXTURE RUN** is a tactile 3D endless runner built with React, TypeScript, Three.js and Vite. Race through surreal material worlds where footsteps, impacts and movement trigger distinct surface reactions.
+
+## Live game
+
+https://yuanjing-sudo.github.io/Texture-run/
+
+The site is deployed from the `main` branch using GitHub Actions and GitHub Pages.
+
+## Gameplay
+
+- Three-lane endless running with lane switching, jumping and sliding.
+- Procedural material worlds and transitions.
+- Material-specific footstep interactions, particles and audio.
+- Combo scoring, texture streaks, near misses and Golden Rush.
+- Unlockable characters, trails, tokens, collection and challenges.
+- Interactive Texture Laboratory for experimenting with materials and combinations.
+- Responsive desktop and mobile controls.
+
+## Controls
+
+| Action | Desktop | Mobile |
+|---|---|---|
+| Move left/right | A/D or arrow keys | Swipe left/right |
+| Jump | Space or W/↑ | Swipe up |
+| Slide | S or ↓ | Swipe down |
+| Pause | Esc | Pause button |
+
+## Local development
+
+Requirements: Node.js 22+ and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Production checks:
+
+```bash
+npm run lint
+npm run build
+npm run preview
+```
+
+## GitHub Pages deployment
+
+The workflow at `.github/workflows/deploy.yml` installs dependencies, runs the TypeScript check, builds the Vite app and deploys the `dist/` directory to GitHub Pages whenever a commit reaches `main`.
+
+Vite's `base` is configured as `/Texture-run/` to ensure scripts, styles and bundled assets resolve correctly on the project Pages URL.
