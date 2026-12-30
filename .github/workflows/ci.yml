@@ -63,5 +63,7 @@ jobs:
         run: npm run assets:download
       - name: Type-check
         run: npm run lint
+      - name: Parkour unit tests
+        run: npm test
       - name: Production build
         run: npm run build
