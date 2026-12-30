@@ -527,7 +527,7 @@ function buildLayoutOnce(
         width = Math.max(width, 3.1);
       } else if (variation === 'precision') {
         // Narrow, deliberate zig-zag landings. Gaps stay below the normal safe envelope.
-        x = i === 0 ? 0 : LANE_OFFSETS[(i + chasmIndex) % LANE_OFFSETS.length];
+        x = i === 0 ? 0 : LANE_OFFSETS[(i + chasmIndex - 1) % LANE_OFFSETS.length];
         dy = rngRange(rng, -0.42, 0.62);
         width = Math.max(2.05, dp.minPlatformWidth - 0.18);
         length = Math.max(3.45, dp.minPlatformLength - 0.55);
@@ -542,6 +542,7 @@ function buildLayoutOnce(
         if (i % 3 === 1 && difficulty >= 2) {
           kind = 'moving_x';
           moveAxis = 'x';
+          x = 0; // Keep the full oscillation envelope safely inside the track.
           moveAmp = dp.moveAmpX * 0.62;
           moveSpeed = rngRange(rng, dp.moveSpeedMin, dp.moveSpeedMax);
           width = Math.max(width, 3.2);
