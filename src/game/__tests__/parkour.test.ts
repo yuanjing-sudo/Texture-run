@@ -174,6 +174,10 @@ test('CheckpointManager persists snapshots and rejects corrupted/invalid records
     biomeId: 'neon_void',
     difficulty: 3,
     entrySpeed: 18.4,
+    runTimeAtEntry: 17.7272727273,
+    goldenRushActiveAtEntry: true,
+    goldenRushTimerAtEntry: 2.4,
+    goldenRushChargeAtEntry: 0.72,
     scoreAtEntry: 1200,
     distanceAtEntry: 190,
     tokensAtEntry: 33,
@@ -189,6 +193,11 @@ test('CheckpointManager persists snapshots and rejects corrupted/invalid records
   assert.equal(active.chasmSeed, 999);
   assert.equal(active.variation, 'moving');
   assert.equal(active.biomeId, 'neon_void');
+  assert.equal(active.entrySpeed, 18.4);
+  assert.equal(active.runTimeAtEntry, 17.7272727273);
+  assert.equal(active.goldenRushActiveAtEntry, true);
+  assert.equal(active.goldenRushTimerAtEntry, 2.4);
+  assert.equal(active.goldenRushChargeAtEntry, 0.72);
   assert.equal(active.scoreAtEntry, 1200);
 
   // Reject malformed snapshots
