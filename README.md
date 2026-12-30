@@ -58,3 +58,17 @@ Vite's `base` is configured as `/Texture-run/` to ensure scripts, styles and bun
 Selected ground materials use locally bundled 1K scanned PBR maps from Poly Haven (CC0 1.0). The build downloads diffuse, OpenGL normal and roughness maps through the Poly Haven API; the browser loads them from the deployed site rather than hotlinking the source. Procedural maps remain the immediate fallback and continue to drive materials without a suitable scanned equivalent.
 
 Run `npm run assets:download` before `npm run build` to prepare the local asset bundle. See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for the asset register and licensing notes.
+
+
+## Endless parkour expedition
+
+Texture Run is designed as an **endless survival and score-chasing game**, not a level-based game with a final stage or finish line. The run keeps generating track sections and chasm crossings until the player crashes; chasm falls preserve the run and allow unlimited retries from the same checkpoint.
+
+The endless run director:
+- Rotates through all seven chasm biomes without repeating a biome within a seven-chasm cycle.
+- Avoids repeating the same chasm layout variation back-to-back.
+- Seeds each generated crossing from the run seed and chasm index, so a checkpoint reload can continue the same procedural sequence.
+- Gradually shortens the recovery distance between later chasms while preserving a minimum recovery window.
+- Continues increasing crossing length after difficulty tier five by adding validated stepping-stone stages. Every generated jump is still checked by the reachability validator.
+
+The game has no final level. Progress is measured by distance, score, cleared chasms, collected tokens, combos and personal bests.
