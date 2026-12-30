@@ -85,7 +85,7 @@ The production workflows prepare a substantial, locally hosted asset collection 
 
 \`WorldAssetLibrary\` streams only a small biome-relevant selection of GLB models per active world chunk, caches shared geometry/materials, and leaves procedural props visible until curated models finish loading. This keeps the full library available without loading hundreds of models into memory at once. If an asset is missing, the procedural world remains playable.
 
-Audio uses local recorded ambience loops that crossfade when biomes change. Gameplay footsteps combine randomized recorded surface takes with restrained material-specific tactile accents; jumps, landings, slides, pickups, near-misses, power-ups, crashes and checkpoints have separate cue pools. Recent takes are avoided to reduce repetition, and the UI Foley library is loaded on demand. No third-party audio is hotlinked at runtime.
+Audio uses two local recorded ambience layers per biome, crossfaded together when biomes change. Gameplay footsteps combine randomized recorded surface takes with restrained material-specific tactile accents; jumps, landings, slides, pickups, near-misses, power-ups, crashes and checkpoints have separate cue pools. Recent takes are avoided to reduce repetition, and the UI Foley library is loaded on demand. No third-party audio is hotlinked at runtime.
 
 Prepare the complete asset set locally with:
 
