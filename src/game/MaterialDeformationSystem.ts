@@ -117,6 +117,13 @@ export class DeformableSurface {
   private impulseCursor = 0;
   private dirtyVertices = false;
   private normalTimer = 0;
+  private liquidUniforms: {
+    uTime: { value: number };
+    uImpact: { value: number };
+    uLiquidTint: { value: THREE.Color };
+    uOpticalStrength: { value: number };
+    uWaveScale: { value: number };
+  } | null = null;
 
   // Special interactive 3D overlays per surface type
   public bubbleMesh: THREE.InstancedMesh | null = null;
@@ -196,6 +203,7 @@ export class DeformableSurface {
       thickness: materialId === 'water' ? 0.72 : materialId === 'slime' ? 0.48 : materialId === 'jelly' ? 0.62 : materialId === 'honey' ? 0.38 : 0,
       ior: materialId === 'water' || materialId === 'jelly' ? 1.333 : materialId === 'honey' || materialId === 'slime' ? 1.38 : 1.5,
     });
+    this.configureLiquidOptics(materialId);
 
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.receiveShadow = true;
@@ -256,6 +264,7 @@ export class DeformableSurface {
     this.material.transmission = materialId === 'water' ? 0.34 : materialId === 'slime' ? 0.18 : materialId === 'jelly' ? 0.28 : materialId === 'honey' ? 0.12 : 0;
     this.material.thickness = materialId === 'water' ? 0.72 : materialId === 'slime' ? 0.48 : materialId === 'jelly' ? 0.62 : materialId === 'honey' ? 0.38 : 0;
     this.material.ior = materialId === 'water' || materialId === 'jelly' ? 1.333 : materialId === 'honey' || materialId === 'slime' ? 1.38 : 1.5;
+    this.configureLiquidOptics(materialId);
     this.material.needsUpdate = true;
 
     this.resetDeformation();
@@ -723,7 +732,85 @@ export class DeformableSurface {
     return { bubblesPopped, leavesScattered };
   }
 
+  private configureLiquidOptics(materialId: MaterialId) {
+    const profiles: Partial<Record<MaterialId, { tint: string; strength: number; waveScale: number }>> = {
+      water: { tint: '#8be5ff', strength: 0.9, waveScale: 15.0 },
+      slime: { tint: '#baff9b', strength: 0.72, waveScale: 8.5 },
+      jelly: { tint: '#ffb1d0', strength: 0.82, waveScale: 11.5 },
+      honey: { tint: '#ffd06b', strength: 0.78, waveScale: 6.5 },
+      lava: { tint: '#ff6a24', strength: 0.7, waveScale: 9.0 },
+      chrome: { tint: '#dceeff', strength: 0.48, waveScale: 17.0 },
+      ice: { tint: '#b9efff', strength: 0.52, waveScale: 19.0 },
+    };
+    const profile = profiles[materialId];
+    if (!profile) {
+      this.liquidUniforms = null;
+      this.material.onBeforeCompile = () => {};
+      this.material.customProgramCacheKey = () => 'texture-run-solid-surface-v2';
+      return;
+    }
+
+    const uniforms = {
+      uTime: { value: 0 },
+      uImpact: { value: 0 },
+      uLiquidTint: { value: new THREE.Color(profile.tint) },
+      uOpticalStrength: { value: profile.strength },
+      uWaveScale: { value: profile.waveScale },
+    };
+    this.liquidUniforms = uniforms;
+    this.material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec2 vTextureRunLiquidUv;`
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          vTextureRunLiquidUv = uv;`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform float uTime;
+          uniform float uImpact;
+          uniform vec3 uLiquidTint;
+          uniform float uOpticalStrength;
+          uniform float uWaveScale;
+          varying vec2 vTextureRunLiquidUv;`
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `// Animated optical detail: grazing Fresnel, moving caustic bands and impact shimmer.
+          float liquidFacing = abs(dot(normalize(normal), normalize(vViewPosition)));
+          float liquidFresnel = pow(1.0 - clamp(liquidFacing, 0.0, 1.0), 3.2);
+          vec2 liquidUv = vTextureRunLiquidUv * uWaveScale;
+          float liquidWaveA = sin(liquidUv.x * 0.73 + uTime * 1.65) *
+                              cos(liquidUv.y * 0.61 - uTime * 1.12);
+          float liquidWaveB = sin((liquidUv.x + liquidUv.y) * 0.43 - uTime * 0.82);
+          float liquidCaustic = pow(max(0.0, 0.5 + 0.5 * liquidWaveA * liquidWaveB), 5.0);
+          float liquidGlint = pow(max(0.0, sin(liquidUv.x * 1.7 + liquidUv.y * 1.3 + uTime * 2.2)), 18.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uLiquidTint, uOpticalStrength * (0.045 + liquidFresnel * 0.18));
+          diffuseColor.rgb += uLiquidTint * liquidCaustic * uOpticalStrength * (0.075 + uImpact * 0.16);
+          diffuseColor.rgb += vec3(1.0) * (liquidFresnel * 0.16 + liquidGlint * (0.035 + uImpact * 0.12)) * uOpticalStrength;
+          #include <opaque_fragment>`
+        );
+    };
+    this.material.customProgramCacheKey = () => `texture-run-liquid-optics-v2-${materialId}`;
+  }
+
   update(dt: number) {
+    if (this.liquidUniforms) {
+      this.liquidUniforms.uTime.value += Math.min(dt, 0.05);
+      let impact = 0;
+      for (const impulse of this.impulses) {
+        if (impulse.active) impact = Math.max(impact, impulse.strength * Math.exp(-impulse.age * 3.4));
+      }
+      this.liquidUniforms.uImpact.value = THREE.MathUtils.damp(this.liquidUniforms.uImpact.value, impact, 9.0, dt);
+    }
     let anyActive = false;
     for (let i = 0; i < this.impulses.length; i++) {
       const imp = this.impulses[i];
