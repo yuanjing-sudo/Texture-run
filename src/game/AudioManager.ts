@@ -53,16 +53,16 @@ export class AudioManager {
   };
 
   private readonly eventFiles: Record<string, string[]> = {
-    jump: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_002.ogg', 'kenney/impactWood_medium_000.ogg', 'kenney/impactWood_medium_002.ogg'],
-    land: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_001.ogg', 'kenney/impactWood_heavy_000.ogg', 'kenney/impactWood_heavy_002.ogg'],
+    jump: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_002.ogg', 'kenney/impactSoft_medium_004.ogg'],
+    land: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_001.ogg', 'kenney/impactSoft_heavy_002.ogg'],
     slide: ['kenney/footstep_carpet_001.ogg', 'kenney/footstep_carpet_003.ogg', 'kenney/footstep_grass_001.ogg', 'kenney/footstep_grass_003.ogg'],
-    pickup: ['kenney/impactGlass_light_000.ogg', 'kenney/impactGlass_light_002.ogg', 'kenney/impactTin_medium_000.ogg', 'kenney/impactTin_medium_002.ogg'],
-    nearMiss: ['kenney/impactMetal_light_000.ogg', 'kenney/impactMetal_light_002.ogg', 'kenney/impactGlass_light_001.ogg'],
-    powerup: ['kenney/impactMetal_medium_000.ogg', 'kenney/impactMetal_medium_001.ogg', 'kenney/impactGlass_heavy_000.ogg'],
-    crash: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_002.ogg', 'kenney/impactWood_heavy_001.ogg'],
-    discovery: ['kenney/impactGlass_medium_000.ogg', 'kenney/impactGlass_medium_002.ogg', 'kenney/impactTin_medium_001.ogg'],
-    checkpoint: ['kenney/impactWood_medium_000.ogg', 'kenney/impactWood_medium_002.ogg', 'kenney/impactGlass_medium_001.ogg'],
-    perfect: ['kenney/impactGlass_medium_001.ogg', 'kenney/impactGlass_medium_003.ogg', 'kenney/impactMetal_light_003.ogg'],
+    pickup: ['kenney/impactGlass_light_000.ogg', 'kenney/impactGlass_light_002.ogg', 'kenney/impactGlass_light_004.ogg', 'kenney/impactTin_medium_000.ogg', 'kenney/impactTin_medium_002.ogg'],
+    nearMiss: ['kenney/impactMetal_light_000.ogg', 'kenney/impactMetal_light_002.ogg', 'kenney/impactMetal_light_003.ogg', 'kenney/impactGlass_light_002.ogg'],
+    powerup: ['kenney/impactMetal_medium_001.ogg', 'kenney/impactGlass_heavy_000.ogg', 'kenney/impactGlass_heavy_002.ogg'],
+    crash: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_001.ogg', 'kenney/impactSoft_heavy_002.ogg'],
+    discovery: ['kenney/impactGlass_medium_000.ogg', 'kenney/impactGlass_medium_002.ogg', 'kenney/impactGlass_medium_004.ogg', 'kenney/impactTin_medium_000.ogg', 'kenney/impactTin_medium_002.ogg'],
+    checkpoint: ['kenney/impactGlass_medium_000.ogg', 'kenney/impactGlass_medium_002.ogg', 'kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_002.ogg'],
+    perfect: ['kenney/impactGlass_medium_000.ogg', 'kenney/impactGlass_medium_002.ogg', 'kenney/impactGlass_medium_004.ogg', 'kenney/impactMetal_light_003.ogg'],
   };
   private lastPlayedSamples = new Map<string, string>();
 
