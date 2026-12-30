@@ -1143,19 +1143,19 @@ export class GameEngine {
       const laneSway = Math.sin(this.menuTime * 0.65) * 1.85;
       this.lateralVel = Math.cos(this.menuTime * 0.65) * 1.85 * 0.65;
       this.playerX = laneSway;
-      this.player.update(dt, menuSpeed, this.playerX, 0, PLAYER_Z, this.lateralVel, true, false, false, (ev) => {
+      this.player.update(dt, menuSpeed, this.playerX + this.world.getTrackOffset(PLAYER_Z), 0, PLAYER_Z, this.lateralVel, true, false, false, (ev) => {
         const ch = this.world.getChunkAtZ(ev.worldZ);
         if (ch) {
-          this.footsteps.triggerStep(ch.surface, ev.worldX, ev.worldZ, ev.isLeft, 0.95, false);
+          this.footsteps.triggerStep(ch.surface, ev.worldX + this.world.getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, 0.95, false);
         }
       });
       this.particles.update(dt, menuSpeed * dt);
 
       // Scenic 3/4 hero angle leaving clean upper-left negative space for the title lockup
-      const camX = THREE.MathUtils.damp(this.camera.position.x, this.playerX * 0.35 + 3.8, 3, dt);
+      const camX = THREE.MathUtils.damp(this.camera.position.x, this.world.getTrackOffset(PLAYER_Z) + this.playerX * 0.35 + 3.8, 3, dt);
       const camY = THREE.MathUtils.damp(this.camera.position.y, 4.4 + Math.sin(this.menuTime * 0.5) * 0.3, 3, dt);
       this.camera.position.set(camX, camY, 9.2);
-      this.camera.lookAt(this.playerX * 0.25 - 1.2, 1.35, -5.5);
+      this.camera.lookAt(this.world.getTrackOffset(-5.5) + this.playerX * 0.25 - 1.2, 1.35, -5.5);
       return;
     }
 
@@ -1422,7 +1422,7 @@ export class GameEngine {
             const strength = Math.min(1.65, 0.8 + impactVel * 0.045);
             this.player.triggerSquash(Math.max(0.62, 1 - strength * 0.2), -3.5);
             this.camShake = Math.max(this.camShake, Math.min(0.28, strength * 0.14));
-            this.footsteps.triggerStep(chunk.surface, this.playerX, PLAYER_Z, true, strength, true);
+            this.footsteps.triggerStep(chunk.surface, this.playerX + this.world.getTrackOffset(PLAYER_Z), PLAYER_Z, true, strength, true);
 
             const perfectLanding = this.airTime > 0.52;
             this.audio.playLanding(strength, perfectLanding);
@@ -1456,7 +1456,7 @@ export class GameEngine {
         } else {
           const ch = this.world.getChunkAtZ(PLAYER_Z);
           if (ch) {
-            this.footsteps.triggerStep(ch.surface, this.playerX, PLAYER_Z, Math.random() > 0.5, 0.55, false);
+            this.footsteps.triggerStep(ch.surface, this.playerX + this.world.getTrackOffset(PLAYER_Z), PLAYER_Z, Math.random() > 0.5, 0.55, false);
           }
         }
       }
@@ -1491,7 +1491,7 @@ export class GameEngine {
     this.player.update(
       dt,
       effectiveSpeed,
-      this.playerX,
+      this.playerX + this.world.getTrackOffset(PLAYER_Z),
       this.playerY,
       PLAYER_Z,
       this.lateralVel,
@@ -1529,7 +1529,7 @@ export class GameEngine {
         }
 
         const speedFactor = THREE.MathUtils.clamp(effectiveSpeed / BASE_SPEED, 0.9, 1.45);
-        const res = this.footsteps.triggerStep(chunk.surface, ev.worldX, ev.worldZ, ev.isLeft, speedFactor, true);
+        const res = this.footsteps.triggerStep(chunk.surface, ev.worldX + this.world.getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, speedFactor, true);
         if (res.bubblesPopped > 0) {
           this.bubblesPoppedRun += res.bubblesPopped;
           this.addComboPoints(res.bubblesPopped * 10, true);
@@ -1550,7 +1550,7 @@ export class GameEngine {
       this.trailTimer += dt;
       if (this.trailTimer >= 0.055) {
         this.trailTimer = 0;
-        this.particles.emitTrailParticle(this.playerX, this.playerY, PLAYER_Z, trail.shape, trail.color, trail.secondaryColor);
+        this.particles.emitTrailParticle(this.playerX + this.world.getTrackOffset(PLAYER_Z), this.playerY, PLAYER_Z, trail.shape, trail.color, trail.secondaryColor);
       }
     }
 
@@ -1585,7 +1585,7 @@ export class GameEngine {
       for (let j = 0; j < ch.tokens.length; j++) {
         const t = ch.tokens[j];
         if (t.collected) continue;
-        const dx = Math.abs(t.x - this.playerX);
+        const dx = Math.abs(this.world.getTrackLocalX(t.x, t.z) - this.playerX);
         const dz = Math.abs(t.z - PLAYER_Z);
         const dy = Math.abs(t.y - (this.playerY + 0.9));
         if (dx < 0.98 && dz < 0.95 && dy < 1.35) {
@@ -1604,7 +1604,7 @@ export class GameEngine {
         const o = ch.obstacles[j];
         if (o.triggered) continue;
         const dz = Math.abs(o.z - PLAYER_Z);
-        const dx = Math.abs(o.x - this.playerX);
+        const dx = Math.abs(this.world.getTrackLocalX(o.x, o.z) - this.playerX);
 
         if (dz < o.halfD + 0.4 && dx < o.halfW + pHalfW) {
           if (o.kind === 'rope_swing') {
@@ -1718,14 +1718,14 @@ export class GameEngine {
       this.camera.updateProjectionMatrix();
     }
 
-    const desiredX = this.playerX * 0.62 * strength;
+    const desiredX = (this.playerX + this.world.getTrackOffset(PLAYER_Z)) * 0.62 * strength;
     const desiredY = 5.6 + this.playerY * 0.35;
     const desiredZ = 10.6;
 
     this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, desiredX, 6.5, dt) + shakeX;
     this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, desiredY, 6.0, dt) + shakeY;
     this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, desiredZ, 6.0, dt);
-    this.camera.lookAt(this.playerX * 0.45, 1.35 + this.playerY * 0.25, -8.5);
+    this.camera.lookAt(this.world.getTrackOffset(-8.5) + this.playerX * 0.45, 1.35 + this.playerY * 0.25, -8.5);
   }
 
   private updateLab(dt: number) {
