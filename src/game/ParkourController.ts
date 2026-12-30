@@ -240,6 +240,7 @@ export class ParkourController {
 
   public resumeFromCheckpoint(snapshot: CheckpointSnapshot, playerZ: number): ChasmBlueprint {
     this.chasmCounter = Math.max(this.chasmCounter, snapshot.chasmIndex);
+    this.runDirector.restorePrevious(snapshot.biomeId, snapshot.variation);
     this.nextChasmDistance = snapshot.distanceAtEntry + 125;
     this.nextChasmGap = 88;
     const bp = generateValidatedChasm({
