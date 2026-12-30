@@ -5,6 +5,7 @@ import {
   CHASM_BIOMES,
   generateValidatedChasm,
   getDifficultyForChasm,
+  getEndlessStepBonus,
 } from '../ChasmGenerator';
 import {
   canReachPlatform,
@@ -30,6 +31,7 @@ import {
 import { MATERIAL_ORDER } from '../MaterialRegistry';
 import { migrateSaveData, SAVE_SCHEMA_VERSION } from '../SaveManager';
 import type { ChasmBiomeId, ChasmBlueprint, ChasmPlatformBlueprint } from '../ParkourTypes';
+import { EndlessRunDirector } from '../EndlessRunDirector';
 
 function makeMemoryStorage(): StorageLike {
   const map = new Map<string, string>();
@@ -52,8 +54,8 @@ function test(name: string, fn: () => void) {
 }
 
 // 1. All 8 chasm variations and all 7 biomes generate cleanly & pass validation
-test('All 8 chasm variations and 7 biomes generate valid blueprints', () => {
-  assert.equal(ALL_VARIATIONS.length, 8);
+test('All 10 chasm variations and 7 biomes generate valid blueprints', () => {
+  assert.equal(ALL_VARIATIONS.length, 10);
   assert.equal(BIOME_ORDER.length, 7);
 
   for (let i = 0; i < ALL_VARIATIONS.length; i++) {
@@ -75,6 +77,13 @@ test('All 8 chasm variations and 7 biomes generate valid blueprints', () => {
     assert.equal(bp.platforms[0].kind, 'entry');
     assert.equal(bp.platforms[bp.platforms.length - 1].kind, 'exit');
     assert.equal(validateChasmBlueprint(bp).valid, true);
+    if (variation === 'precision') {
+      assert.ok(bp.platforms.some((p) => p.kind === 'solid' && p.width < 3.2));
+    }
+    if (variation === 'gauntlet') {
+      assert.ok(bp.platforms.some((p) => p.kind === 'moving_x'));
+      assert.ok(bp.platforms.some((p) => p.kind === 'disappearing'));
+    }
   }
 });
 
@@ -484,6 +493,61 @@ test('Blueprint validation rejects duplicate IDs and corrupt platform numerics',
     platforms: valid.platforms.map((p, i) => i === 1 ? { ...p, moveAmp: -2 } : p),
   };
   assert.equal(validateChasmBlueprint(invalidMotion).valid, false);
+});
+
+// 15. Endless progression keeps adding route complexity after tier five.
+test('Endless chasm step count scales gradually beyond tier five', () => {
+  assert.equal(getEndlessStepBonus(1), 0);
+  assert.equal(getEndlessStepBonus(5), 0);
+  assert.equal(getEndlessStepBonus(11), 1);
+  assert.equal(getEndlessStepBonus(23), 3);
+  assert.equal(getEndlessStepBonus(1000), 4);
+
+  const early = generateValidatedChasm({
+    seed: 12345,
+    chasmIndex: 5,
+    variation: 'basic',
+    biomeId: 'celestial_abyss',
+    difficulty: 5,
+    entrySpeed: 24,
+  });
+  const deep = generateValidatedChasm({
+    seed: 12345,
+    chasmIndex: 29,
+    variation: 'basic',
+    biomeId: 'celestial_abyss',
+    difficulty: 5,
+    entrySpeed: 24,
+  });
+  assert.ok(deep.platforms.length >= early.platforms.length + 3);
+  assert.equal(validateChasmBlueprint(deep).valid, true);
+});
+
+// 16. Endless run director guarantees variety and deterministic checkpoint continuation.
+test('Endless director cycles biomes, avoids adjacent variation repeats, and resumes deterministically', () => {
+  const first = new EndlessRunDirector();
+  first.reset(0x1234abcd);
+  const plans = Array.from({ length: 18 }, (_, i) => first.createPlan(i + 1, i * 95));
+
+  assert.deepEqual(plans.slice(0, 7).map((p) => p.biomeId), BIOME_ORDER);
+  for (let i = 1; i < plans.length; i++) {
+    assert.notEqual(plans[i].variation, plans[i - 1].variation);
+  }
+  assert.ok(plans.every((p) => p.nextGap >= 62 && p.nextGap <= 116));
+  for (let cycle = 0; cycle < 2; cycle++) {
+    const cycleBiomes = plans.slice(cycle * 7, cycle * 7 + 7).map((p) => p.biomeId);
+    assert.equal(new Set(cycleBiomes).size, 7);
+  }
+
+  const replay = new EndlessRunDirector();
+  replay.reset(0x1234abcd);
+  const replayed = Array.from({ length: 18 }, (_, i) => replay.createPlan(i + 1, i * 95));
+  assert.deepEqual(replayed, plans);
+
+  const resumed = new EndlessRunDirector();
+  const checkpoint = plans[11];
+  resumed.restorePrevious(checkpoint.seed, checkpoint.index, checkpoint.variation);
+  assert.deepEqual(resumed.createPlan(13, 12 * 95), plans[12]);
 });
 
 console.log(`\nALL ${passed} PARKOUR TESTS PASSED`);

@@ -173,6 +173,8 @@ export const ALL_VARIATIONS: ChasmVariation[] = [
   'disappearing',
   'material_challenge',
   'multi_stage',
+  'precision',
+  'gauntlet',
 ];
 
 /** Fast deterministic seeded PRNG (Mulberry32) */
@@ -217,6 +219,8 @@ export function pickWeightedVariation(rng: () => number, tier: DifficultyTier, c
     ['moving', tier >= 2 ? 15 : 6],
     ['disappearing', tier >= 2 ? 14 : 5],
     ['multi_stage', tier >= 3 ? 16 : 4],
+    ['precision', tier >= 2 ? 13 : 5],
+    ['gauntlet', tier >= 3 ? 14 : 3],
   ];
   const total = weights.reduce((acc, [, w]) => acc + w, 0);
   let r = rng() * total;
@@ -242,6 +246,14 @@ const ALL_PARKOUR_MATERIALS: MaterialId[] = [
   'water', 'leaves', 'snow', 'honey', 'lava', 'velvet', 'moss', 'pebbles',
   'confetti', 'clay', 'ice', 'grass',
 ];
+
+/**
+ * Tier five is not a ceiling: deeper endless runs gradually add more steps
+ * to each crossing while the reachability validator still checks every jump.
+ */
+export function getEndlessStepBonus(chasmIndex: number): number {
+  return Math.min(4, Math.floor(Math.max(0, chasmIndex - 5) / 6));
+}
 
 function buildLayoutOnce(
   seed: number,
@@ -352,7 +364,8 @@ function buildLayoutOnce(
     return p;
   };
 
-  const count = Math.round(rngRange(rng, dp.platformCountMin, dp.platformCountMax));
+  const baseCount = Math.round(rngRange(rng, dp.platformCountMin, dp.platformCountMax));
+  const count = baseCount + getEndlessStepBonus(chasmIndex);
 
   if (variation === 'multi_stage') {
     const firstStage = Math.max(2, Math.floor(count * 0.5));
@@ -512,6 +525,34 @@ function buildLayoutOnce(
         x = i === 0 ? 0 : Math.max(-2.6, Math.min(2.6, lastX + (i % 2 === 0 ? -2.2 : 2.2)));
         dy = rngRange(rng, -0.45, 0.75);
         width = Math.max(width, 3.1);
+      } else if (variation === 'precision') {
+        // Narrow, deliberate zig-zag landings. Gaps stay below the normal safe envelope.
+        x = i === 0 ? 0 : LANE_OFFSETS[(i + chasmIndex - 1) % LANE_OFFSETS.length];
+        dy = rngRange(rng, -0.42, 0.62);
+        width = Math.max(2.05, dp.minPlatformWidth - 0.18);
+        length = Math.max(3.45, dp.minPlatformLength - 0.55);
+        if (i > 0 && i % 4 === 3 && difficulty >= 3) {
+          kind = 'disappearing';
+          length = Math.max(length, 4.5);
+        }
+      } else if (variation === 'gauntlet') {
+        // A readable three-beat rhythm: stable setup, moving target, then crumble.
+        x = i === 0 ? 0 : LANE_OFFSETS[(i + chasmIndex) % LANE_OFFSETS.length];
+        dy = rngRange(rng, -0.48, 0.68);
+        if (i % 3 === 1 && difficulty >= 2) {
+          kind = 'moving_x';
+          moveAxis = 'x';
+          x = 0; // Keep the full oscillation envelope safely inside the track.
+          moveAmp = dp.moveAmpX * 0.62;
+          moveSpeed = rngRange(rng, dp.moveSpeedMin, dp.moveSpeedMax);
+          width = Math.max(width, 3.2);
+          length = Math.max(length, 4.6);
+        } else if (i % 3 === 2 && difficulty >= 2) {
+          kind = 'disappearing';
+          length = Math.max(length, 4.5);
+        } else {
+          width = Math.max(width, 3.0);
+        }
       } else {
         // Basic generous crossing
         x = i === 0 ? 0 : Math.max(-2.4, Math.min(2.4, lastX + (rng() - 0.5) * 3.4));
@@ -520,7 +561,11 @@ function buildLayoutOnce(
         length = Math.max(length, 5.2);
       }
 
-      const gap = rngRange(rng, dp.minGapZ, dp.maxGapZ * (variation === 'basic' ? 0.85 : 0.94));
+      const gapScale =
+        variation === 'basic' ? 0.85 :
+        variation === 'precision' ? 0.78 :
+        variation === 'gauntlet' ? 0.82 : 0.94;
+      const gap = rngRange(rng, dp.minGapZ, dp.maxGapZ * gapScale);
       prev = pushStep({
         x,
         dy,

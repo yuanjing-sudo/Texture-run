@@ -12,6 +12,8 @@ const VALID_VARIATIONS: ReadonlySet<string> = new Set([
   'disappearing',
   'material_challenge',
   'multi_stage',
+  'precision',
+  'gauntlet',
 ]);
 
 const VALID_BIOMES: ReadonlySet<string> = new Set([

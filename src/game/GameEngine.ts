@@ -1278,7 +1278,7 @@ export class GameEngine {
       });
       if (chasmRes.disposed) {
         this.world.clearChasmGap();
-        this.parkour.nextChasmDistance = this.distance + 88 + Math.random() * 44;
+        this.parkour.scheduleNextChasm(this.distance);
       } else {
         const span = this.parkour.getSpanRange();
         if (span) this.world.setChasmGap(span.minWorldZ, span.maxWorldZ);
