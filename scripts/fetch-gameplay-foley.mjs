@@ -32,7 +32,8 @@ const worker = async () => {
     if (index >= candidates.length) return;
     const filename = candidates[index];
     const response = await fetch(BASE + filename, { headers: { 'User-Agent': USER_AGENT } });
-    if (response.status === 404) continue;
+    // Some mirrors deny individual variants; treat 403/404 as unavailable and never route around them.
+    if (response.status === 403 || response.status === 404) continue;
     if (!response.ok) throw new Error('Gameplay Foley request failed (' + response.status + '): ' + filename);
     const data = new Uint8Array(await response.arrayBuffer());
     if (data.length < 1024 || data[0] !== 0x4f || data[1] !== 0x67 || data[2] !== 0x67 || data[3] !== 0x53) {
