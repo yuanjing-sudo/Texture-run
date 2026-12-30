@@ -141,6 +141,10 @@ export class GameEngine {
   private airTime = 0;
   private trailTimer = 0;
   private slideParticleTimer = 0;
+  private recoveryInvulnerability = 0;
+  private ropeSwingTimer = 0;
+  private readonly ropeSwingDuration = 1.08;
+  private ropeSwingStartX = 0;
 
   // Parkour & checkpoint runtime state
   private activePlatformId: string | null = null;
@@ -596,6 +600,8 @@ export class GameEngine {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.slideBufferTimer = 0;
+    this.recoveryInvulnerability = 0;
+    this.ropeSwingTimer = 0;
     this.activePlatformId = null;
     this.activeGroundY = 0;
     this.chasmFailCooldown = 0;
@@ -648,6 +654,8 @@ export class GameEngine {
     this.coyoteTimer = 0.12;
     this.jumpBufferTimer = 0;
     this.slideBufferTimer = 0;
+    this.ropeSwingTimer = 0;
+    this.recoveryInvulnerability = 0.35;
     this.activePlatformId = 'entry';
     this.activeGroundY = 0;
     this.chasmFailCooldown = 0;
@@ -989,33 +997,40 @@ export class GameEngine {
     this.pushToast('Golden Rush!', '+3x multiplier', '#fde047');
   }
 
-  private triggerGameOver() {
-    this.mode = 'gameover';
+  private updateRopeSwing(dt: number) {
+    this.ropeSwingTimer = Math.max(0, this.ropeSwingTimer - dt);
+    const progress = 1 - this.ropeSwingTimer / this.ropeSwingDuration;
+    const arc = Math.sin(progress * Math.PI);
+    const sway = Math.sin(progress * Math.PI * 2);
+    this.playerX = THREE.MathUtils.clamp(this.ropeSwingStartX + sway * 0.78, -LANE_WIDTH, LANE_WIDTH);
+    this.lateralVel = sway * 0.78 * Math.PI * 2 / this.ropeSwingDuration;
+    this.playerY = 1.55 + arc * 1.75;
+    this.playerVy = 0;
+    this.isGrounded = false;
+    this.isSliding = false;
+    this.activeGroundY = null;
+    if (this.ropeSwingTimer <= 0) {
+      this.playerY = 1.2;
+      this.playerVy = 8.6;
+      this.targetLane = THREE.MathUtils.clamp(Math.round(this.playerX / LANE_WIDTH), -1, 1);
+      this.coyoteTimer = 0;
+      this.audio.playRopeRelease();
+      this.pushToast('Release!', 'Perfect timing — keep the momentum', '#fde68a');
+    }
+  }
+
+  private triggerRecovery() {
+    // Collisions are recoverable stumbles, never the end of an endless run.
     this.audio.playCrash();
-    this.camShake = 0.65;
-    this.hitstopTimer = 0.06;
-
-    const bonusTokens = Math.floor(this.distance * 0.08) + Math.floor(this.bubblesPoppedRun * 0.35);
-    const totalEarned = this.tokensRun + bonusTokens;
-    const finalScore = Math.round(this.score);
-    const finalDist = Math.round(this.distance);
-
-    const { isNewBest, newAchievements } = this.progression.finalizeRun(finalScore, finalDist, totalEarned);
-    this.runSummary = {
-      score: finalScore,
-      distance: finalDist,
-      bestScore: this.progression.data.bestScore,
-      bestDistance: this.progression.data.bestDistance,
-      isNewBest,
-      tokensEarned: totalEarned,
-      bubblesPopped: this.bubblesPoppedRun,
-      nearMisses: this.nearMissesRun,
-      perfectLandings: this.perfectLandingsRun,
-      maxCombo: this.maxCombo,
-      texturesEncountered: Array.from(this.texturesEncounteredRun),
-      newAchievements,
-    };
-    this.emitSnapshot();
+    this.camShake = 0.42;
+    this.hitstopTimer = 0.045;
+    this.recoveryInvulnerability = 1.05;
+    this.isGrounded = false;
+    this.isSliding = false;
+    this.slideTimer = 0;
+    this.playerVy = 6.2;
+    this.player.triggerSquash(0.72, -3.6);
+    this.pushToast('Quick Recovery', 'Keep moving — the run continues!', '#a7f3d0');
   }
 
   private emitSnapshot() {
@@ -1144,7 +1159,9 @@ export class GameEngine {
       return;
     }
 
-    // Active Playing Loop — handle waiting-for-retry pause on chasm fall cleanly
+    this.recoveryInvulnerability = Math.max(0, this.recoveryInvulnerability - dt);
+
+    // Active Playing Loop — chasm falls automatically retry the latest checkpoint
     if (this.parkour.failed) {
       this.camShake = Math.max(0, this.camShake - dt * 2.2);
       this.particles.update(dt, 0);
@@ -1289,7 +1306,9 @@ export class GameEngine {
     const overChasm = this.parkour.isPlayerOverChasm(PLAYER_Z);
     const prevY = this.playerY;
 
-    if (overChasm) {
+    if (this.ropeSwingTimer > 0) {
+      this.updateRopeSwing(dt);
+    } else if (overChasm) {
       const candidates = this.parkour.getCollisionCandidates();
       if (this.isGrounded) {
         const support = findSupportingPlatform(this.playerX, PLAYER_Z, this.playerY, candidates);
@@ -1521,7 +1540,8 @@ export class GameEngine {
           this.addComboPoints(res.comboBonus, false);
         }
       },
-      this.activeGroundY
+      this.activeGroundY,
+      this.ropeSwingTimer > 0
     );
 
     // Unlocked cosmetic trail particles
@@ -1579,6 +1599,7 @@ export class GameEngine {
       }
 
       // Obstacles
+      if (this.recoveryInvulnerability > 0) continue;
       for (let j = 0; j < ch.obstacles.length; j++) {
         const o = ch.obstacles[j];
         if (o.triggered) continue;
@@ -1586,6 +1607,23 @@ export class GameEngine {
         const dx = Math.abs(o.x - this.playerX);
 
         if (dz < o.halfD + 0.4 && dx < o.halfW + pHalfW) {
+          if (o.kind === 'rope_swing') {
+            if (this.jumpHeld || this.playerY > 0.42 || this.jumpBufferTimer > 0) {
+              o.triggered = true;
+              this.ropeSwingTimer = this.ropeSwingDuration;
+              this.ropeSwingStartX = this.playerX;
+              this.playerVy = 0;
+              this.isGrounded = false;
+              this.isSliding = false;
+              this.slideTimer = 0;
+              this.jumpBufferTimer = 0;
+              this.audio.playRopeStretch(0.9);
+              this.addComboPoints(65, true);
+              this.pushToast('Rope Grab!', 'Swing through the jungle gym', '#fcd34d');
+            }
+            continue;
+          }
+
           if (o.kind === 'bounce_pad') {
             if (pBottom <= 0.65) {
               o.triggered = true;
@@ -1637,7 +1675,7 @@ export class GameEngine {
               continue;
             }
             o.triggered = true;
-            this.triggerGameOver();
+            this.triggerRecovery();
             return;
           }
         } else if (!o.nearMissAwarded && !o.destructible && o.z > PLAYER_Z + 0.5 && o.z < PLAYER_Z + 2.2) {
