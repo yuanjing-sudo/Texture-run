@@ -45,6 +45,19 @@ export function validateCheckpointSnapshot(input: unknown): CheckpointSnapshot |
     biomeId: o.biomeId as ChasmBiomeId,
     difficulty: Math.round(o.difficulty) as DifficultyTier,
     entrySpeed: o.entrySpeed,
+    runTimeAtEntry:
+      typeof o.runTimeAtEntry === 'number' && Number.isFinite(o.runTimeAtEntry) && o.runTimeAtEntry >= 0
+        ? o.runTimeAtEntry
+        : undefined,
+    goldenRushActiveAtEntry: typeof o.goldenRushActiveAtEntry === 'boolean' ? o.goldenRushActiveAtEntry : undefined,
+    goldenRushTimerAtEntry:
+      typeof o.goldenRushTimerAtEntry === 'number' && Number.isFinite(o.goldenRushTimerAtEntry) && o.goldenRushTimerAtEntry >= 0
+        ? o.goldenRushTimerAtEntry
+        : undefined,
+    goldenRushChargeAtEntry:
+      typeof o.goldenRushChargeAtEntry === 'number' && Number.isFinite(o.goldenRushChargeAtEntry)
+        ? Math.max(0, Math.min(1, o.goldenRushChargeAtEntry))
+        : undefined,
     savedAt: typeof o.savedAt === 'number' ? o.savedAt : Date.now(),
     retryCount: typeof o.retryCount === 'number' && o.retryCount >= 0 ? Math.floor(o.retryCount) : 0,
     scoreAtEntry: typeof o.scoreAtEntry === 'number' && o.scoreAtEntry >= 0 ? o.scoreAtEntry : 0,

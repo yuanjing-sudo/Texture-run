@@ -130,6 +130,11 @@ export interface CheckpointSnapshot {
   biomeId: ChasmBiomeId;
   difficulty: DifficultyTier;
   entrySpeed: number;
+  /** Exact run clock and temporary boost state for deterministic retry/reload. */
+  runTimeAtEntry?: number;
+  goldenRushActiveAtEntry?: boolean;
+  goldenRushTimerAtEntry?: number;
+  goldenRushChargeAtEntry?: number;
   savedAt: number;
   retryCount: number;
   scoreAtEntry: number;

@@ -148,7 +148,16 @@ export class GameEngine {
   private chasmFailCooldown = 0;
   private jumpHeld = false;
   private lastChasmMat: MaterialId = 'sand';
-  private checkpointEntryState = { score: 0, distance: 0, tokens: 0, combo: 0 };
+  private checkpointEntryState = {
+    score: 0,
+    distance: 0,
+    tokens: 0,
+    combo: 0,
+    runTime: 0,
+    goldenRushActive: false,
+    goldenRushTimer: 0,
+    goldenRushCharge: 0,
+  };
 
   // Juice / Camera
   private camShake = 0;
@@ -594,7 +603,16 @@ export class GameEngine {
     this.runTime = 0;
     this.hitstopTimer = 0;
     this.camShake = 0;
-    this.checkpointEntryState = { score: 0, distance: 0, tokens: 0, combo: 0 };
+    this.checkpointEntryState = {
+      score: 0,
+      distance: 0,
+      tokens: 0,
+      combo: 0,
+      runTime: 0,
+      goldenRushActive: false,
+      goldenRushTimer: 0,
+      goldenRushCharge: 0,
+    };
 
     this.pushToast('Feel every step!', 'Sand · Bubbles · Chasms', '#fde047');
     this.emitSnapshot();
@@ -612,6 +630,12 @@ export class GameEngine {
     this.distance = this.checkpointEntryState.distance;
     this.tokensRun = this.checkpointEntryState.tokens;
     this.combo = this.checkpointEntryState.combo;
+    // Retry from the exact same run clock and temporary boost state.
+    this.runTime = this.checkpointEntryState.runTime;
+    this.goldenRushActive = this.checkpointEntryState.goldenRushActive;
+    this.goldenRushTimer = this.checkpointEntryState.goldenRushTimer;
+    this.goldenRushCharge = this.checkpointEntryState.goldenRushCharge;
+    this.speed = Math.min(MAX_SPEED, BASE_SPEED + this.runTime * 0.22 + (this.goldenRushActive ? 3.5 : 0));
 
     this.targetLane = 0;
     this.playerX = 0;
@@ -658,12 +682,20 @@ export class GameEngine {
       distance: saved.distanceAtEntry,
       tokens: saved.tokensAtEntry,
       combo: saved.comboAtEntry,
+      runTime: saved.runTimeAtEntry ?? Math.max(0, (saved.entrySpeed - BASE_SPEED) / 0.22),
+      goldenRushActive: saved.goldenRushActiveAtEntry ?? false,
+      goldenRushTimer: saved.goldenRushTimerAtEntry ?? 0,
+      goldenRushCharge: saved.goldenRushChargeAtEntry ?? 0,
     };
     this.score = saved.scoreAtEntry;
     this.distance = saved.distanceAtEntry;
     this.tokensRun = saved.tokensAtEntry;
     this.combo = saved.comboAtEntry;
-    this.speed = saved.entrySpeed;
+    this.runTime = this.checkpointEntryState.runTime;
+    this.goldenRushActive = this.checkpointEntryState.goldenRushActive;
+    this.goldenRushTimer = this.checkpointEntryState.goldenRushTimer;
+    this.goldenRushCharge = this.checkpointEntryState.goldenRushCharge;
+    this.speed = Math.min(MAX_SPEED, BASE_SPEED + this.runTime * 0.22 + (this.goldenRushActive ? 3.5 : 0));
     this.runSummary = null;
     this.toasts = [];
 
@@ -1141,6 +1173,10 @@ export class GameEngine {
         distance: this.distance,
         tokens: this.tokensRun,
         combo: this.combo,
+        runTime: this.runTime,
+        goldenRushActive: this.goldenRushActive,
+        goldenRushTimer: this.goldenRushTimer,
+        goldenRushCharge: this.goldenRushCharge,
       };
       this.pushToast(CHASM_VARIATION_LABELS[bp.variation], `Tier ${bp.difficulty} Chasm Ahead`, '#22d3ee');
     }
@@ -1206,6 +1242,10 @@ export class GameEngine {
             distance: this.distance,
             tokens: this.tokensRun,
             combo: this.combo,
+            runTime: this.runTime,
+            goldenRushActive: this.goldenRushActive,
+            goldenRushTimer: this.goldenRushTimer,
+            goldenRushCharge: this.goldenRushCharge,
           };
           this.parkour.checkpoints.capture({
             chasmId: bp.chasmId,
@@ -1215,6 +1255,10 @@ export class GameEngine {
             biomeId: bp.biomeId,
             difficulty: bp.difficulty,
             entrySpeed: this.speed,
+            runTimeAtEntry: this.runTime,
+            goldenRushActiveAtEntry: this.goldenRushActive,
+            goldenRushTimerAtEntry: this.goldenRushTimer,
+            goldenRushChargeAtEntry: this.goldenRushCharge,
             scoreAtEntry: Math.round(this.score),
             distanceAtEntry: Math.round(this.distance),
             tokensAtEntry: this.tokensRun,

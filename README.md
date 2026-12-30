@@ -16,6 +16,8 @@ The site is deployed from the `main` branch using GitHub Actions and GitHub Page
 - Combo scoring, texture streaks, near misses and Golden Rush.
 - Unlockable characters, trails, tokens, collection and challenges.
 - Interactive Texture Laboratory for experimenting with materials and combinations.
+- Endless procedural chasm parkour with eight challenge variations and seven visual biomes.
+- Material-specific stepping-stone physics, moving and disappearing platforms, checkpoints and unlimited deterministic retries.
 - Responsive desktop and mobile controls.
 
 ## Controls
@@ -40,6 +42,7 @@ Production checks:
 
 ```bash
 npm run lint
+npm test
 npm run build
 npm run preview
 ```
