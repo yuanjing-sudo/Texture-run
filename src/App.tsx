@@ -286,9 +286,6 @@ export function App() {
       {snapshot.mode === 'playing' && (
         <ParkourHud
           parkour={snapshot.parkour}
-          onRetry={() => engineRef.current?.retryChasm()}
-          onAbandonToMenu={() => engineRef.current?.returnToMenu()}
-          onToggleAutoRetry={(enabled) => engineRef.current?.setAutoRetry(enabled)}
           onMobileMove={(dir) => engineRef.current?.mobileMove(dir)}
           onMobileJump={() => engineRef.current?.mobileJump()}
           onMobileJumpRelease={() => engineRef.current?.mobileJumpRelease()}
@@ -324,91 +321,6 @@ export function App() {
               >
                 <Home className="h-4 w-4" />
                 <span>Main Menu</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* GAME OVER SCREEN */}
-      {snapshot.mode === 'gameover' && snapshot.runSummary && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/68 p-4">
-          <div className="modal-enter w-full max-w-md rounded-2xl bg-slate-900 border border-white/14 p-6 text-white shadow-2xl">
-            <div className="flex items-start justify-between gap-2 mb-4">
-              <div>
-                <h2 className="font-display text-2xl font-extrabold leading-tight">
-                  {snapshot.runSummary.isNewBest ? 'New Best Run!' : 'Run Complete'}
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Every step counted toward your texture mastery.
-                </p>
-              </div>
-              <div className="text-right">
-                <div className="font-mono-num text-xs text-slate-400">Best</div>
-                <div className="font-mono-num text-sm font-bold text-amber-300">
-                  {snapshot.runSummary.bestScore.toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 mb-4">
-              <div className="rounded-xl bg-white/6 p-3 text-center">
-                <div className="text-[11px] text-slate-400">Score</div>
-                <div className="font-mono-num text-lg font-bold mt-0.5">{snapshot.runSummary.score.toLocaleString()}</div>
-              </div>
-              <div className="rounded-xl bg-white/6 p-3 text-center">
-                <div className="text-[11px] text-slate-400">Distance</div>
-                <div className="font-mono-num text-lg font-bold mt-0.5">{snapshot.runSummary.distance}m</div>
-              </div>
-              <div className="rounded-xl bg-white/6 p-3 text-center">
-                <div className="text-[11px] text-slate-400">Tokens</div>
-                <div className="font-mono-num text-lg font-bold text-amber-300 mt-0.5">+{snapshot.runSummary.tokensEarned}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-slate-300 mb-3 px-1 font-mono-num">
-              <span>{snapshot.runSummary.bubblesPopped} popped</span>
-              <span>·</span>
-              <span>{snapshot.runSummary.nearMisses} near misses</span>
-              <span>·</span>
-              <span>×{snapshot.runSummary.maxCombo} max combo</span>
-            </div>
-
-            <div className="mb-5">
-              <div className="text-[11px] text-slate-400 mb-1.5">Textures Encountered</div>
-              <div className="flex flex-wrap gap-1.5">
-                {snapshot.runSummary.texturesEncountered.map((id) => (
-                  <div
-                    key={id}
-                    className="flex items-center gap-1.5 rounded-lg bg-white/6 border border-white/10 px-2 py-1 text-[11px] font-semibold"
-                  >
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: MATERIALS[id].baseColor }} />
-                    <span>{MATERIALS[id].shortName}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {snapshot.runSummary.newAchievements.length > 0 && (
-              <div className="mb-4 rounded-xl bg-amber-400/14 border border-amber-300/35 px-3 py-2 text-xs text-amber-200 font-semibold">
-                Trophy unlocked: {snapshot.runSummary.newAchievements.map((a) => a.title).join(', ')}
-              </div>
-            )}
-
-            <div className="flex gap-2.5">
-              <button
-                onClick={() => { engineRef.current?.startGame(); engineRef.current?.audio.playUiCue('confirm'); }}
-                className="btn-tactile flex-1 flex items-center justify-center gap-2 rounded-xl bg-amber-400 py-3 text-sm font-bold text-slate-950 cursor-pointer"
-              >
-                <RotateCcw className="h-4 w-4" />
-                <span>Play Again</span>
-              </button>
-              <button
-                onClick={() => { engineRef.current?.audio.playUiCue('back'); engineRef.current?.returnToMenu(); }}
-                className="btn-tactile flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold text-white cursor-pointer"
-              >
-                <Home className="h-4 w-4" />
-                <span>Menu</span>
               </button>
             </div>
           </div>
