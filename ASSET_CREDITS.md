@@ -64,4 +64,4 @@ The original \`License.txt\` from each downloaded archive is preserved in its as
 
 ## Recorded biome ambience
 
-Fourteen recorded ambient files are bundled from the CC0-only collection at https://github.com/BrenoBertucci/Terrarium/tree/main/assets/audio. The source repository's per-file provenance and license notes are retained at \`public/assets/audio/ambient/SOURCE_CREDITS.md\`. Each source file is identified there by its original author and source page. The game crossfades locally hosted ambience beds as the environment changes; missing files fail silently.
+Fourteen recorded ambient files are bundled from the CC0-only collection at https://github.com/BrenoBertucci/Terrarium/tree/main/assets/audio. The source repository's per-file provenance and license notes are retained at \`public/assets/audio/ambient/SOURCE_CREDITS.md\`. Each source file is identified there by its original author and source page. The game layers two locally hosted ambience beds per biome and crossfades both layers as the environment changes; missing files fail silently.
