@@ -79,7 +79,7 @@ The game has no final level. Progress is measured by distance, score, cleared ch
 The production workflows prepare a substantial, locally hosted asset collection instead of hotlinking media during play:
 
 - **500+ curated 3D environment props** from Kenney's CC0 Nature, Platformer, Castle, Space and Prototype packs. The selected GLB models are downloaded from a public self-contained model mirror, validated by GLB signature and catalog size, and indexed in a generated manifest.
-- **280+ recorded CC0 sound effects** from Kenney Impact Sounds, Interface Sounds and UI Audio. Original pack license files are preserved beside the downloaded audio, and the generated manifest records source pack, file and category.
+- **200+ local recorded audio files**: 150+ CC0 UI sounds from Kenney Interface Sounds and UI Audio, alongside the existing material-specific surface Foley and fourteen recorded CC0 ambience beds. Original pack license files are preserved beside the downloaded audio.
 - **14 recorded CC0 ambience beds** covering forest, birds, cave, wind, rain, water, waves, fire and other environmental layers. Their source credit sheet is bundled with the game.
 - Existing **Poly Haven CC0 scanned PBR materials** remain locally bundled, with procedural shader fallbacks for every surface.
 
