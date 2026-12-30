@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { MATERIALS } from './MaterialRegistry';
 import type { AudioManager } from './AudioManager';
 import type { DeformableSurface } from './MaterialDeformationSystem';
@@ -33,8 +34,12 @@ export class FootstepInteractionManager {
     colorOverride?: string,
     customProps?: SurfaceProperties
   ): FootstepOutcome {
-    const localX = worldX - surface.group.position.x;
-    const localZ = worldZ - surface.group.position.z;
+    // Convert the true world-space foot contact into the surface's local frame.
+    // This remains correct when the track chunk is translated and yawed around a bend.
+    surface.group.updateMatrixWorld(true);
+    const localPoint = surface.group.worldToLocal(new THREE.Vector3(worldX, 0, worldZ));
+    const localX = localPoint.x;
+    const localZ = localPoint.z;
     const matId = surface.materialId;
     const props = customProps ?? surface.props;
     const clampedImpact = Math.max(0.3, Math.min(1.8, impactStrength));

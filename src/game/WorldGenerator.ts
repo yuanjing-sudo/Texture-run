@@ -43,6 +43,8 @@ export interface ActiveObstacle {
 
 export interface ActiveToken {
   mesh: THREE.Mesh;
+  /** Lane-relative X, before applying the curved track frame. */
+  laneX: number;
   x: number;
   y: number;
   z: number;
@@ -120,7 +122,8 @@ export class WorldGenerator {
       const zCenter = 10 - i * CHUNK_LENGTH;
       const matId = MATERIAL_ORDER[i % 2 === 0 ? 0 : 1];
       const surface = new DeformableSurface(TRACK_WIDTH, CHUNK_LENGTH, 42, 56, matId, textures, 2, 4);
-      surface.group.position.set(0, 0, zCenter);
+      surface.group.position.set(this.getTrackOffset(zCenter), 0, zCenter);
+      surface.group.rotation.y = this.getTrackHeading(zCenter);
       this.group.add(surface.group);
 
       const railLeft = new THREE.Mesh(this.railGeo, this.sharedRailMat.clone());
@@ -165,6 +168,26 @@ export class WorldGenerator {
 
     scene.add(this.group);
     this.reset(true);
+  }
+
+  /**
+   * Continuous procedural centerline shared by chunks, hazards, tokens and camera.
+   * Overlapping smooth waves produce sweepers, S-curves and tighter corner transitions.
+   * Chasm platforms retain their independent straight coordinate frame.
+   */
+  public getTrackOffset(z: number): number {
+    if (this.chasmGap) return 0;
+    return 3.1 * Math.sin(z * 0.022) + 1.2 * Math.sin(z * 0.052 + 0.72) + 0.42 * Math.sin(z * 0.095 + 1.15);
+  }
+
+  public getTrackHeading(z: number): number {
+    if (this.chasmGap) return 0;
+    const dxDz = 3.1 * 0.022 * Math.cos(z * 0.022) + 1.2 * 0.052 * Math.cos(z * 0.052 + 0.72) + 0.42 * 0.095 * Math.cos(z * 0.095 + 1.15);
+    return Math.atan(dxDz);
+  }
+
+  public getTrackLocalX(worldX: number, z: number): number {
+    return worldX - this.getTrackOffset(z);
   }
 
   public getCurrentTheme(playerZ = 0): WorldThemeDef {
@@ -240,7 +263,8 @@ export class WorldGenerator {
 
   private configureChunk(chunk: TrackChunk, zCenter: number, sequenceIndex: number, isSafe: boolean) {
     chunk.zCenter = zCenter;
-    chunk.surface.group.position.set(0, 0, zCenter);
+    chunk.surface.group.position.set(this.getTrackOffset(zCenter), 0, zCenter);
+    chunk.surface.group.rotation.y = this.getTrackHeading(zCenter);
 
     // Clear previous obstacles & tokens
     for (const o of chunk.obstacles) {
@@ -704,8 +728,9 @@ export class WorldGenerator {
       halfD = 1.05;
     }
 
-    const posX = x;
+    const posX = x + this.getTrackOffset(worldZ);
     g.position.set(posX, 0, worldZ);
+    g.rotation.y = this.getTrackHeading(worldZ);
     this.group.add(g);
 
     chunk.obstacles.push({
@@ -740,12 +765,14 @@ export class WorldGenerator {
 
   private spawnToken(chunk: TrackChunk, x: number, y: number, z: number) {
     const mesh = new THREE.Mesh(this.tokenGeo, this.tokenMat);
-    mesh.position.set(x, y, z);
+    const worldX = x + this.getTrackOffset(z);
+    mesh.position.set(worldX, y, z);
     mesh.scale.set(0.92, 1.05, 0.55);
     this.group.add(mesh);
     chunk.tokens.push({
       mesh,
-      x,
+      laneX: x,
+      x: worldX,
       y,
       z,
       collected: false,
@@ -760,7 +787,8 @@ export class WorldGenerator {
     for (let i = 0; i < this.chunks.length; i++) {
       const c = this.chunks[i];
       c.zCenter += dz;
-      c.surface.group.position.z = c.zCenter;
+      c.surface.group.position.set(this.getTrackOffset(c.zCenter), 0, c.zCenter);
+      c.surface.group.rotation.y = this.getTrackHeading(c.zCenter);
       c.surface.update(dt);
 
       // Move chunk obstacles & animate them
@@ -768,13 +796,20 @@ export class WorldGenerator {
         const o = c.obstacles[j];
         o.z += dz;
         o.mesh.position.z = o.z;
+        o.mesh.rotation.y = this.getTrackHeading(o.z);
 
         if (o.kind === 'foam_mover') {
           o.phase += dt * o.moveSpeed;
           const offset = Math.sin(o.phase) * o.moveAmp;
-          o.x = THREE.MathUtils.clamp(o.lane * LANE_WIDTH + offset, -LANE_WIDTH - 0.15, LANE_WIDTH + 0.15);
+          const laneX = THREE.MathUtils.clamp(o.lane * LANE_WIDTH + offset, -LANE_WIDTH - 0.15, LANE_WIDTH + 0.15);
+          o.x = this.getTrackOffset(o.z) + laneX;
           o.mesh.position.x = o.x;
-        } else if (o.kind === 'rope_swing' && o.swingPivot) {
+        } else {
+          o.x = this.getTrackOffset(o.z) + o.lane * LANE_WIDTH;
+          o.mesh.position.x = o.x;
+        }
+
+        if (o.kind === 'rope_swing' && o.swingPivot) {
           o.swingPivot.rotation.z = Math.sin(timeSec * 2.45 + o.phase) * 0.3;
           o.swingPivot.rotation.x = Math.cos(timeSec * 1.7 + o.phase) * 0.08;
         } else if (o.kind === 'crystal_spinner') {
@@ -805,6 +840,8 @@ export class WorldGenerator {
         const t = c.tokens[j];
         t.z += dz;
         if (!t.collected) {
+          t.x = this.getTrackOffset(t.z) + t.laneX;
+          t.mesh.position.x = t.x;
           t.mesh.position.z = t.z;
           t.mesh.position.y = t.y + Math.sin(timeSec * 4.2 + t.phase) * 0.16;
           t.mesh.rotation.y += dt * 3.1;
