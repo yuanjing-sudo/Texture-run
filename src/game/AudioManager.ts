@@ -30,27 +30,41 @@ export class AudioManager {
   private unlocked = false;
   private foleyBuffers = new Map<string, AudioBuffer>();
   private readonly foleyFiles: Record<MaterialId, string[]> = {
-    sand: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_001.ogg', 'kenney/impactSoft_medium_002.ogg'],
+    sand: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_001.ogg', 'kenney/impactSoft_medium_002.ogg', 'kenney/impactSoft_medium_003.ogg', 'kenney/impactSoft_medium_004.ogg', 'kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_001.ogg', 'kenney/impactSoft_heavy_002.ogg'],
     slime: ['liquid/slime_01.ogg', 'liquid/slime_04.ogg', 'liquid/slime_08.ogg', 'liquid/slime_12.ogg'],
-    foam: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_002.ogg', 'kenney/impactSoft_heavy_001.ogg'],
-    bubblewrap: ['kenney/impactGlass_light_000.ogg', 'kenney/impactGlass_light_002.ogg', 'kenney/impactGlass_light_004.ogg'],
-    chrome: ['kenney/impactMetal_light_000.ogg', 'kenney/impactMetal_light_002.ogg', 'kenney/impactMetal_medium_001.ogg'],
-    carpet: ['kenney/footstep_carpet_000.ogg', 'kenney/footstep_carpet_002.ogg', 'kenney/footstep_carpet_004.ogg'],
+    foam: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_002.ogg', 'kenney/impactSoft_medium_004.ogg', 'kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_001.ogg'],
+    bubblewrap: ['kenney/impactGlass_light_000.ogg', 'kenney/impactGlass_light_001.ogg', 'kenney/impactGlass_light_002.ogg', 'kenney/impactGlass_light_003.ogg', 'kenney/impactGlass_light_004.ogg'],
+    chrome: ['kenney/impactMetal_light_000.ogg', 'kenney/impactMetal_light_001.ogg', 'kenney/impactMetal_light_002.ogg', 'kenney/impactMetal_light_003.ogg', 'kenney/impactMetal_light_004.ogg', 'kenney/impactMetal_medium_000.ogg', 'kenney/impactMetal_medium_001.ogg'],
+    carpet: ['kenney/footstep_carpet_000.ogg', 'kenney/footstep_carpet_001.ogg', 'kenney/footstep_carpet_002.ogg', 'kenney/footstep_carpet_003.ogg', 'kenney/footstep_carpet_004.ogg'],
     jelly: ['liquid/slime_02.ogg', 'liquid/slime_06.ogg', 'liquid/slime_10.ogg', 'liquid/slime_15.ogg'],
-    crystal: ['kenney/impactGlass_medium_000.ogg', 'kenney/impactGlass_medium_002.ogg', 'kenney/impactGlass_heavy_001.ogg'],
+    crystal: ['kenney/impactGlass_medium_000.ogg', 'kenney/impactGlass_medium_001.ogg', 'kenney/impactGlass_medium_002.ogg', 'kenney/impactGlass_medium_003.ogg', 'kenney/impactGlass_medium_004.ogg', 'kenney/impactGlass_heavy_000.ogg', 'kenney/impactGlass_heavy_001.ogg', 'kenney/impactGlass_heavy_002.ogg'],
     water: ['liquid/splash_01.ogg', 'liquid/splash_04.ogg', 'liquid/splash_07.ogg', 'liquid/splash_11.ogg'],
-    leaves: ['kenney/footstep_grass_000.ogg', 'kenney/footstep_grass_002.ogg', 'kenney/footstep_grass_004.ogg'],
-    snow: ['kenney/footstep_snow_000.ogg', 'kenney/footstep_snow_002.ogg', 'kenney/footstep_snow_004.ogg'],
+    leaves: ['kenney/footstep_grass_000.ogg', 'kenney/footstep_grass_001.ogg', 'kenney/footstep_grass_002.ogg', 'kenney/footstep_grass_003.ogg', 'kenney/footstep_grass_004.ogg'],
+    snow: ['kenney/footstep_snow_000.ogg', 'kenney/footstep_snow_001.ogg', 'kenney/footstep_snow_002.ogg', 'kenney/footstep_snow_003.ogg', 'kenney/footstep_snow_004.ogg'],
     honey: ['liquid/slime_03.ogg', 'liquid/slime_07.ogg', 'liquid/slime_11.ogg'],
     lava: ['liquid/slime_05.ogg', 'liquid/slime_09.ogg', 'liquid/slime_13.ogg'],
-    velvet: ['kenney/footstep_carpet_001.ogg', 'kenney/footstep_carpet_003.ogg', 'kenney/footstep_carpet_004.ogg'],
-    moss: ['kenney/footstep_grass_001.ogg', 'kenney/footstep_grass_003.ogg', 'kenney/footstep_grass_004.ogg'],
-    pebbles: ['kenney/impactMining_000.ogg', 'kenney/impactMining_002.ogg', 'kenney/impactMining_004.ogg'],
-    confetti: ['kenney/impactTin_medium_000.ogg', 'kenney/impactTin_medium_002.ogg', 'kenney/impactMetal_light_003.ogg'],
-    clay: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_002.ogg', 'kenney/impactSoft_medium_004.ogg'],
-    ice: ['kenney/impactGlass_heavy_000.ogg', 'kenney/impactGlass_heavy_002.ogg', 'kenney/impactGlass_medium_004.ogg'],
-    grass: ['kenney/footstep_grass_000.ogg', 'kenney/footstep_grass_002.ogg', 'kenney/footstep_grass_004.ogg'],
+    velvet: ['kenney/footstep_carpet_000.ogg', 'kenney/footstep_carpet_001.ogg', 'kenney/footstep_carpet_003.ogg', 'kenney/footstep_carpet_004.ogg'],
+    moss: ['kenney/footstep_grass_000.ogg', 'kenney/footstep_grass_001.ogg', 'kenney/footstep_grass_003.ogg', 'kenney/footstep_grass_004.ogg'],
+    pebbles: ['kenney/impactMining_000.ogg', 'kenney/impactMining_001.ogg', 'kenney/impactMining_002.ogg', 'kenney/impactMining_003.ogg', 'kenney/impactMining_004.ogg'],
+    confetti: ['kenney/impactTin_medium_000.ogg', 'kenney/impactTin_medium_001.ogg', 'kenney/impactTin_medium_002.ogg', 'kenney/impactTin_medium_003.ogg', 'kenney/impactTin_medium_004.ogg', 'kenney/impactMetal_light_000.ogg', 'kenney/impactMetal_light_002.ogg'],
+    clay: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_001.ogg', 'kenney/impactSoft_heavy_002.ogg', 'kenney/impactSoft_heavy_003.ogg', 'kenney/impactSoft_heavy_004.ogg'],
+    ice: ['kenney/impactGlass_heavy_000.ogg', 'kenney/impactGlass_heavy_001.ogg', 'kenney/impactGlass_heavy_002.ogg', 'kenney/impactGlass_heavy_003.ogg', 'kenney/impactGlass_heavy_004.ogg'],
+    grass: ['kenney/footstep_grass_000.ogg', 'kenney/footstep_grass_001.ogg', 'kenney/footstep_grass_002.ogg', 'kenney/footstep_grass_003.ogg', 'kenney/footstep_grass_004.ogg'],
   };
+
+  private readonly eventFiles: Record<string, string[]> = {
+    jump: ['kenney/impactSoft_medium_000.ogg', 'kenney/impactSoft_medium_002.ogg', 'kenney/impactWood_medium_000.ogg', 'kenney/impactWood_medium_002.ogg'],
+    land: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_001.ogg', 'kenney/impactWood_heavy_000.ogg', 'kenney/impactWood_heavy_002.ogg'],
+    slide: ['kenney/footstep_carpet_001.ogg', 'kenney/footstep_carpet_003.ogg', 'kenney/footstep_grass_001.ogg', 'kenney/footstep_grass_003.ogg'],
+    pickup: ['kenney/impactGlass_light_000.ogg', 'kenney/impactGlass_light_002.ogg', 'kenney/impactTin_medium_000.ogg', 'kenney/impactTin_medium_002.ogg'],
+    nearMiss: ['kenney/impactMetal_light_000.ogg', 'kenney/impactMetal_light_002.ogg', 'kenney/impactGlass_light_001.ogg'],
+    powerup: ['kenney/impactMetal_medium_000.ogg', 'kenney/impactMetal_medium_001.ogg', 'kenney/impactGlass_heavy_000.ogg'],
+    crash: ['kenney/impactSoft_heavy_000.ogg', 'kenney/impactSoft_heavy_002.ogg', 'kenney/impactWood_heavy_001.ogg'],
+    discovery: ['kenney/impactGlass_medium_000.ogg', 'kenney/impactGlass_medium_002.ogg', 'kenney/impactTin_medium_001.ogg'],
+    checkpoint: ['kenney/impactWood_medium_000.ogg', 'kenney/impactWood_medium_002.ogg', 'kenney/impactGlass_medium_001.ogg'],
+    perfect: ['kenney/impactGlass_medium_001.ogg', 'kenney/impactGlass_medium_003.ogg', 'kenney/impactMetal_light_003.ogg'],
+  };
+  private lastPlayedSamples = new Map<string, string>();
 
   constructor(settings: AudioSettings) {
     this.settings = { ...settings };
@@ -136,8 +150,9 @@ export class AudioManager {
       this.ambientGain.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
 
-      // Source audio is exclusively recorded CC0 Foley; no generated tone bed.
+      // Short procedural accents are layered beneath verified recordings; ambience remains recorded.
       this.ambientGain.gain.value = 0;
+      this.createNoiseBuffers();
       void this.loadFoleySamples();
       if (this.desiredAmbientFile) void this.loadAmbientFile(this.desiredAmbientFile);
       void this.loadUiAudioLibrary();
@@ -218,7 +233,7 @@ export class AudioManager {
 
   private async loadFoleySamples() {
     if (!this.ctx || typeof fetch === 'undefined') return;
-    const files = new Set(Object.values(this.foleyFiles).flat());
+    const files = new Set([...Object.values(this.foleyFiles).flat(), ...Object.values(this.eventFiles).flat()]);
     await Promise.all([...files].map(async (file) => {
       try {
         const response = await fetch(`${import.meta.env.BASE_URL}audio/${file}`);
@@ -233,22 +248,32 @@ export class AudioManager {
   }
 
   private playRecordedFoley(materialId: MaterialId, intensity: number, pan: number, t: number): boolean {
-    const files = this.foleyFiles[materialId];
-    if (!files?.length || !this.ctx || !this.sfxGain) return false;
+    return this.playRecordedFiles(this.foleyFiles[materialId], 'surface:' + materialId, intensity, pan, t);
+  }
+
+  private playRecordedEvent(event: string, intensity: number, pan = 0, t = this.ctx?.currentTime ?? 0): boolean {
+    return this.playRecordedFiles(this.eventFiles[event] ?? [], 'event:' + event, intensity, pan, t);
+  }
+
+  private playRecordedFiles(files: string[], group: string, intensity: number, pan: number, t: number): boolean {
+    if (!files.length || !this.ctx || !this.sfxGain) return false;
     const available = files.filter((file) => this.foleyBuffers.has(file));
     if (!available.length) return false;
-    const file = available[Math.floor(Math.random() * available.length)];
+    const previous = this.lastPlayedSamples.get(group);
+    const candidates = available.length > 1 ? available.filter((file) => file !== previous) : available;
+    const file = candidates[Math.floor(Math.random() * candidates.length)];
+    this.lastPlayedSamples.set(group, file);
     const buffer = this.foleyBuffers.get(file)!;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = randRange(0.91, 1.09);
+    source.playbackRate.value = randRange(0.92, 1.08);
     const gain = this.ctx.createGain();
     const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
-    const level = Math.min(1.35, Math.max(0.2, intensity)) * randRange(0.78, 0.98);
+    const level = Math.min(1.2, Math.max(0.16, intensity)) * randRange(0.82, 1.0);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(level * 0.82, t + 0.012);
-    gain.gain.setTargetAtTime(level * 0.58, t + 0.035, 0.075);
-    gain.gain.setTargetAtTime(0.0001, t + Math.max(0.12, buffer.duration * 0.72), 0.12);
+    gain.gain.linearRampToValueAtTime(level * 0.78, t + 0.009);
+    gain.gain.setTargetAtTime(level * 0.56, t + 0.028, 0.065);
+    gain.gain.setTargetAtTime(0.0001, t + Math.max(0.1, buffer.duration * 0.76), 0.1);
     source.connect(gain);
     if (panner) {
       panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
@@ -260,6 +285,35 @@ export class AudioManager {
     source.start(t);
     source.stop(t + Math.min(buffer.duration, 2.4));
     return true;
+  }
+
+  private playMaterialAccent(materialId: MaterialId, intensity: number, t: number) {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || !this.pinkBuffer || !this.brownBuffer) return;
+    const ctx = this.ctx;
+    const out = this.sfxGain;
+    const vol = Math.min(0.78, Math.max(0.2, intensity)) * 0.38;
+    switch (materialId) {
+      case 'sand': this.synthSand(ctx, out, vol, t); break;
+      case 'slime': this.synthSlime(ctx, out, vol, t); break;
+      case 'foam': this.synthFoam(ctx, out, vol, t); break;
+      case 'bubblewrap': this.synthBubbleCluster(ctx, out, vol, t); break;
+      case 'chrome': this.synthChrome(ctx, out, vol, t); break;
+      case 'carpet': this.synthCarpet(ctx, out, vol, t); break;
+      case 'jelly': this.synthJelly(ctx, out, vol, t); break;
+      case 'crystal': this.synthCrystal(ctx, out, vol, t); break;
+      case 'water': this.synthWater(ctx, out, vol, t); break;
+      case 'leaves': this.synthLeaves(ctx, out, vol, t); break;
+      case 'snow': this.synthSnow(ctx, out, vol, t); break;
+      case 'honey': this.synthHoney(ctx, out, vol, t); break;
+      case 'lava': this.synthLava(ctx, out, vol, t); break;
+      case 'velvet': this.synthVelvet(ctx, out, vol, t); break;
+      case 'moss': this.synthMoss(ctx, out, vol, t); break;
+      case 'pebbles': this.synthPebbles(ctx, out, vol, t); break;
+      case 'confetti': this.synthConfetti(ctx, out, vol, t); break;
+      case 'clay': this.synthClay(ctx, out, vol, t); break;
+      case 'ice': this.synthIce(ctx, out, vol, t); break;
+      case 'grass': this.synthGrass(ctx, out, vol, t); break;
+    }
   }
 
   private createNoiseBuffers() {
@@ -441,8 +495,9 @@ export class AudioManager {
     const ctx = this.ctx;
     const t = ctx.currentTime + delay;
     const vol = Math.min(1.4, Math.max(0.28, intensity));
-    // All 20 surfaces use recorded CC0 Foley. Missing/unloaded samples fail closed.
+    // Recorded CC0 material Foley is the anchor; a restrained procedural layer adds tactile detail.
     this.playRecordedFoley(materialId, vol, pan, t);
+    this.playMaterialAccent(materialId, vol, t);
   }
 
   /** Plays a rhythmic 3-step stereo close-mic'd ASMR audition right on the Web Audio clock */
@@ -456,8 +511,10 @@ export class AudioManager {
 
   playBubblePop(_pitchScale = 1.0, pan = 0) {
     if (!this.canPlay() || !this.ctx) return;
-    // Bubble events use a recorded wet Foley take, not a synthesized oscillator.
-    this.playRecordedFoley('jelly', 0.95, pan, this.ctx.currentTime);
+    // Layer the recorded wet Foley take with a short randomized micro-bubble cluster.
+    const t = this.ctx.currentTime;
+    this.playRecordedFoley('jelly', 0.95, pan, t);
+    this.synthBubbleCluster(this.ctx, this.sfxGain!, 0.34, t + 0.008);
   }
 
   private createPannerOrGain(pan: number): AudioNode {
@@ -917,45 +974,61 @@ export class AudioManager {
     }
   }
 
-  // Gameplay/UI cues are also sampled Foley: no oscillator-generated sound effects.
+  // Dedicated event layers use randomized recorded takes plus quiet designed accents.
   playJump() {
+    if (!this.canPlay() || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.playRecordedEvent('jump', 0.62, 0, t);
+    this.burstNoise(this.ctx, this.sfxGain, t, 'pink', 'bandpass', 520, 2400, 0.8, 0.012, 0.14, 0.075);
+  }
+
+  playLanding(intensity = 1, perfect = false) {
     if (!this.canPlay() || !this.ctx) return;
-    this.playRecordedFoley('foam', 0.9, 0, this.ctx.currentTime);
+    const t = this.ctx.currentTime;
+    this.playRecordedEvent(perfect ? 'perfect' : 'land', Math.min(1.05, 0.62 + intensity * 0.22), 0, t);
+    if (perfect) this.playRecordedEvent('discovery', 0.24, 0.18, t + 0.025);
   }
 
   playSlide() {
-    if (!this.canPlay() || !this.ctx) return;
-    this.playRecordedFoley('carpet', 0.82, 0, this.ctx.currentTime);
+    if (!this.canPlay() || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.playRecordedEvent('slide', 0.58, 0, t);
+    this.burstNoise(this.ctx, this.sfxGain, t + 0.012, 'brown', 'lowpass', 720, 180, 0.7, 0.025, 0.24, 0.11);
   }
 
   playLaneSwitch() {
     if (!this.canPlay() || !this.ctx) return;
-    this.playRecordedFoley('chrome', 0.48, 0, this.ctx.currentTime);
+    this.playRecordedEvent('nearMiss', 0.3, 0, this.ctx.currentTime);
   }
 
   playToken(combo = 1) {
     if (!this.canPlay() || !this.ctx) return;
-    this.playRecordedFoley('crystal', Math.min(1.2, 0.62 + combo * 0.035), 0, this.ctx.currentTime);
+    this.playRecordedEvent('pickup', Math.min(0.95, 0.48 + combo * 0.025), 0, this.ctx.currentTime);
   }
 
   playNearMiss() {
     if (!this.canPlay() || !this.ctx) return;
-    this.playRecordedFoley('ice', 0.72, 0, this.ctx.currentTime);
+    this.playRecordedEvent('nearMiss', 0.64, 0, this.ctx.currentTime);
   }
 
   playGoldenRush() {
     if (!this.canPlay() || !this.ctx) return;
-    this.playRecordedFoley('chrome', 1.08, 0, this.ctx.currentTime);
+    this.playRecordedEvent('powerup', 0.9, 0, this.ctx.currentTime);
   }
 
   playCrash() {
     if (!this.canPlay() || !this.ctx) return;
-    this.playRecordedFoley('clay', 1.25, 0, this.ctx.currentTime);
+    this.playRecordedEvent('crash', 0.92, 0, this.ctx.currentTime);
   }
 
   playDiscovery() {
     if (!this.canPlay() || !this.ctx) return;
-    this.playRecordedFoley('crystal', 1.12, 0, this.ctx.currentTime);
+    this.playRecordedEvent('discovery', 0.88, 0, this.ctx.currentTime);
+  }
+
+  playCheckpoint() {
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedEvent('checkpoint', 0.82, 0, this.ctx.currentTime);
   }
 
   dispose() {
@@ -971,6 +1044,8 @@ export class AudioManager {
     this.ambientLoadPromises.clear();
     this.uiAudioFiles = [];
     this.audioLoadPromises.clear();
+    this.lastPlayedSamples.clear();
+    this.foleyBuffers.clear();
     this.ctx = null;
   }
 }
