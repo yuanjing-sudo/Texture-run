@@ -243,6 +243,14 @@ const ALL_PARKOUR_MATERIALS: MaterialId[] = [
   'confetti', 'clay', 'ice', 'grass',
 ];
 
+/**
+ * Tier five is not a ceiling: deeper endless runs gradually add more steps
+ * to each crossing while the reachability validator still checks every jump.
+ */
+export function getEndlessStepBonus(chasmIndex: number): number {
+  return Math.min(4, Math.floor(Math.max(0, chasmIndex - 5) / 6));
+}
+
 function buildLayoutOnce(
   seed: number,
   chasmIndex: number,
@@ -352,7 +360,8 @@ function buildLayoutOnce(
     return p;
   };
 
-  const count = Math.round(rngRange(rng, dp.platformCountMin, dp.platformCountMax));
+  const baseCount = Math.round(rngRange(rng, dp.platformCountMin, dp.platformCountMax));
+  const count = baseCount + getEndlessStepBonus(chasmIndex);
 
   if (variation === 'multi_stage') {
     const firstStage = Math.max(2, Math.floor(count * 0.5));
