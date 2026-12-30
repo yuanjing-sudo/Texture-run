@@ -1,9 +1,6 @@
 import * as THREE from 'three';
-import {
-  CHASM_BIOMES,
-  generateValidatedChasm,
-  getDifficultyForChasm,
-} from './ChasmGenerator';
+import { CHASM_BIOMES, generateValidatedChasm } from './ChasmGenerator';
+import { EndlessRunDirector } from './EndlessRunDirector';
 import { CheckpointManager } from './CheckpointManager';
 import {
   CHASM_VARIATION_LABELS,
@@ -63,6 +60,8 @@ export class ParkourController {
   public readonly group = new THREE.Group();
   public readonly checkpoints: CheckpointManager;
   private platformSystem: PlatformMaterialSystem;
+  private runDirector = new EndlessRunDirector();
+  private nextChasmGap = 88;
 
   private scene: THREE.Scene;
   private sceneryGroup: THREE.Group | null = null;
@@ -144,9 +143,11 @@ export class ParkourController {
     this.autoRetry = enabled;
   }
 
-  public resetForNewRun() {
+  public resetForNewRun(seed?: number) {
     this.clearActiveChasm(false);
+    this.runDirector.reset(seed);
     this.chasmCounter = 0;
+    this.nextChasmGap = 88;
     this.nextChasmDistance = 42;
     this.checkpointPassed = false;
     this.cleared = false;
@@ -217,22 +218,30 @@ export class ParkourController {
     entrySpeed: number,
     startWorldZ: number
   ): ChasmBlueprint {
-    this.chasmCounter += 1;
-    const difficulty = getDifficultyForChasm(this.chasmCounter, distanceMeters);
-    const seed = ((Date.now() ^ (this.chasmCounter * 2654435761)) >>> 0) || 1337;
+    const plan = this.runDirector.createPlan(this.chasmCounter + 1, distanceMeters);
+    this.chasmCounter = plan.index;
+    this.nextChasmGap = plan.nextGap;
     const bp = generateValidatedChasm({
-      seed,
-      chasmIndex: this.chasmCounter,
-      difficulty,
+      seed: plan.seed,
+      chasmIndex: plan.index,
+      variation: plan.variation,
+      biomeId: plan.biomeId,
+      difficulty: plan.difficulty,
       entrySpeed,
     });
     this.startChasmFromBlueprint(bp, startWorldZ, 0);
     return bp;
   }
 
+  /** Schedule the next encounter after a fair recovery section. */
+  public scheduleNextChasm(currentDistance: number) {
+    this.nextChasmDistance = currentDistance + this.nextChasmGap;
+  }
+
   public resumeFromCheckpoint(snapshot: CheckpointSnapshot, playerZ: number): ChasmBlueprint {
     this.chasmCounter = Math.max(this.chasmCounter, snapshot.chasmIndex);
     this.nextChasmDistance = snapshot.distanceAtEntry + 125;
+    this.nextChasmGap = 88;
     const bp = generateValidatedChasm({
       seed: snapshot.chasmSeed,
       chasmIndex: snapshot.chasmIndex,
