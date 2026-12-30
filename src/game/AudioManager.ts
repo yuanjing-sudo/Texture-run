@@ -15,6 +15,7 @@ export class AudioManager {
   private reverbNode: ConvolverNode | null = null;
   private ambientGain: GainNode | null = null;
   private ambientBuffers = new Map<string, AudioBuffer>();
+  private ambientLoadPromises = new Map<string, Promise<AudioBuffer | null>>();
   private ambientSource: AudioBufferSourceNode | null = null;
   private ambientSourceGain: GainNode | null = null;
   private desiredAmbientFile: string | null = null;
@@ -138,7 +139,7 @@ export class AudioManager {
       // Source audio is exclusively recorded CC0 Foley; no generated tone bed.
       this.ambientGain.gain.value = 0;
       void this.loadFoleySamples();
-      void this.loadAmbientSamples();
+      if (this.desiredAmbientFile) void this.loadAmbientFile(this.desiredAmbientFile);
       void this.loadUiAudioLibrary();
       this.applySettings();
     }
@@ -300,26 +301,36 @@ export class AudioManager {
     this.brownBuffer = brown;
   }
 
-  private async loadAmbientSamples() {
-    if (!this.ctx || typeof fetch === 'undefined') return;
+  private async loadAmbientFile(file: string): Promise<AudioBuffer | null> {
+    const cached = this.ambientBuffers.get(file);
+    if (cached) {
+      if (this.desiredAmbientFile === file) this.switchAmbientBuffer(file);
+      return cached;
+    }
+    const pending = this.ambientLoadPromises.get(file);
+    if (pending) return pending;
     const context = this.ctx;
-    const files = [
-      'birds.ogg', 'cave.ogg', 'cicadas.ogg', 'crickets.mp3', 'fire.ogg',
-      'forest.ogg', 'grass.ogg', 'indoor.ogg', 'rain.ogg', 'thunder.ogg',
-      'town.ogg', 'water.ogg', 'waves.ogg', 'wind.ogg',
-    ];
-    await Promise.all(files.map(async (file) => {
+    if (!context || typeof fetch === 'undefined') return null;
+
+    const request = (async () => {
       try {
         const response = await fetch(import.meta.env.BASE_URL + 'assets/audio/ambient/' + file);
-        if (!response.ok) return;
+        if (!response.ok) return null;
         const data = await response.arrayBuffer();
         const decoded = await context.decodeAudioData(data);
-        if (this.ctx === context) this.ambientBuffers.set(file, decoded);
+        if (this.ctx !== context) return null;
+        this.ambientBuffers.set(file, decoded);
+        if (this.desiredAmbientFile === file) this.switchAmbientBuffer(file);
+        return decoded;
       } catch {
-        // Missing ambience never blocks gameplay or the procedural sound fallback.
+        // Missing ambience never blocks gameplay.
+        return null;
+      } finally {
+        this.ambientLoadPromises.delete(file);
       }
-    }));
-    if (this.desiredAmbientFile) this.switchAmbientBuffer(this.desiredAmbientFile);
+    })();
+    this.ambientLoadPromises.set(file, request);
+    return request;
   }
 
   private async loadUiAudioLibrary() {
@@ -398,7 +409,7 @@ export class AudioManager {
     const file = scenes[themeId] ?? 'wind.ogg';
     if (this.desiredAmbientFile === file) return;
     this.desiredAmbientFile = file;
-    this.switchAmbientBuffer(file);
+    if (this.ctx) void this.loadAmbientFile(file);
   }
 
   updateSettings(settings: AudioSettings) {
@@ -957,6 +968,7 @@ export class AudioManager {
     this.ambientSource = null;
     this.ambientSourceGain = null;
     this.ambientBuffers.clear();
+    this.ambientLoadPromises.clear();
     this.uiAudioFiles = [];
     this.audioLoadPromises.clear();
     this.ctx = null;
