@@ -33,8 +33,14 @@ export class EndlessRunDirector {
     this.lastVariation = null;
   }
 
-  /** Restore sequence context when a browser resumes in the middle of a run. */
-  restorePrevious(biomeId: ChasmBiomeId, variation: ChasmVariation) {
+  /** Restore the exact run seed and sequence context after a checkpoint reload. */
+  restorePrevious(
+    chasmSeed: number,
+    chasmIndex: number,
+    biomeId: ChasmBiomeId,
+    variation: ChasmVariation
+  ) {
+    this.runSeed = (chasmSeed - Math.imul(chasmIndex, 0x85ebca6b)) >>> 0 || 1;
     this.lastBiome = biomeId;
     this.lastVariation = variation;
   }
