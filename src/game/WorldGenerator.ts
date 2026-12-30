@@ -51,6 +51,7 @@ export interface ActiveToken {
 
 export interface TrackChunk {
   index: number;
+  sceneryRevision: number;
   surface: DeformableSurface;
   railLeft: THREE.Mesh;
   railRight: THREE.Mesh;
@@ -147,6 +148,7 @@ export class WorldGenerator {
 
       const chunk: TrackChunk = {
         index: i,
+        sceneryRevision: 0,
         surface,
         railLeft,
         railRight,
@@ -343,9 +345,10 @@ export class WorldGenerator {
     chunk.sceneryGroup.add(fallbackGroup);
 
     const expectedZ = chunk.zCenter;
+    const revision = ++chunk.sceneryRevision;
     void this.assetLibrary.createThemeProps(theme.id, chunk.index).then((assetGroup) => {
-      // A recycled chunk may have moved while its models were loading. Never attach stale scenery.
-      if (this.disposed || chunk.zCenter !== expectedZ || chunk.worldThemeId !== theme.id) {
+      // A recycled or reset chunk may look identical again; the revision token rejects stale requests.
+      if (this.disposed || chunk.sceneryRevision !== revision || chunk.zCenter !== expectedZ || chunk.worldThemeId !== theme.id) {
         assetGroup.clear();
         return;
       }
