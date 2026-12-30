@@ -237,18 +237,28 @@ export class AudioManager {
 
   private async loadFoleySamples() {
     if (!this.ctx || typeof fetch === 'undefined') return;
-    const files = new Set([...Object.values(this.foleyFiles).flat(), ...Object.values(this.eventFiles).flat()]);
-    await Promise.all([...files].map(async (file) => {
-      try {
-        const response = await fetch(`${import.meta.env.BASE_URL}audio/${file}`);
-        if (!response.ok) return;
-        const data = await response.arrayBuffer();
-        const decoded = await this.ctx!.decodeAudioData(data);
-        this.foleyBuffers.set(file, decoded);
-      } catch {
-        // A missing sample is silent; never substitute a synthetic procedural footstep.
+    // Warm event cues first, then surface variants, with bounded concurrency to avoid
+    // a burst of simultaneous decodes on mobile devices.
+    const files = [...new Set([...Object.values(this.eventFiles).flat(), ...Object.values(this.foleyFiles).flat()])];
+    let cursor = 0;
+    const context = this.ctx;
+    const worker = async () => {
+      while (true) {
+        const index = cursor++;
+        if (index >= files.length) return;
+        const file = files[index];
+        try {
+          const response = await fetch(`${import.meta.env.BASE_URL}audio/${file}`);
+          if (!response.ok || this.ctx !== context) continue;
+          const data = await response.arrayBuffer();
+          const decoded = await context.decodeAudioData(data);
+          if (this.ctx === context) this.foleyBuffers.set(file, decoded);
+        } catch {
+          // Missing recordings fail silently; procedural material accents remain available.
+        }
       }
-    }));
+    };
+    await Promise.all(Array.from({ length: Math.min(8, files.length) }, () => worker()));
   }
 
   private playRecordedFoley(materialId: MaterialId, intensity: number, pan: number, t: number): boolean {
