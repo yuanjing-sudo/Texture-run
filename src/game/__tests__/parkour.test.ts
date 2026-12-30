@@ -54,7 +54,7 @@ function test(name: string, fn: () => void) {
 }
 
 // 1. All 8 chasm variations and all 7 biomes generate cleanly & pass validation
-test('All 8 chasm variations and 7 biomes generate valid blueprints', () => {
+test('All 10 chasm variations and 7 biomes generate valid blueprints', () => {
   assert.equal(ALL_VARIATIONS.length, 10);
   assert.equal(BIOME_ORDER.length, 7);
 
@@ -546,7 +546,7 @@ test('Endless director cycles biomes, avoids adjacent variation repeats, and res
 
   const resumed = new EndlessRunDirector();
   const checkpoint = plans[11];
-  resumed.restorePrevious(checkpoint.seed, checkpoint.index, checkpoint.biomeId, checkpoint.variation);
+  resumed.restorePrevious(checkpoint.seed, checkpoint.index, checkpoint.variation);
   assert.deepEqual(resumed.createPlan(13, 12 * 95), plans[12]);
 });
 
