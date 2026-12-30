@@ -33,6 +33,12 @@ export class EndlessRunDirector {
     this.lastVariation = null;
   }
 
+  /** Restore sequence context when a browser resumes in the middle of a run. */
+  restorePrevious(biomeId: ChasmBiomeId, variation: ChasmVariation) {
+    this.lastBiome = biomeId;
+    this.lastVariation = variation;
+  }
+
   createPlan(index: number, distance: number): EndlessChasmPlan {
     const safeIndex = Math.max(1, Math.floor(index));
     const rng = createRng((this.runSeed ^ Math.imul(safeIndex, 0x9e3779b1)) >>> 0);
