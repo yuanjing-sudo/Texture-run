@@ -67,6 +67,12 @@ jobs:
           test "$(find public/audio/kenney -type f -name '*.ogg' | wc -l)" -eq "${#files[@]}"
       - name: Fetch curated CC0 PBR materials
         run: npm run assets:download
+      - name: Fetch curated CC0 3D environment library
+        run: npm run assets:models
+      - name: Fetch expanded Kenney CC0 sound library
+        run: npm run assets:audio
+      - name: Fetch recorded CC0 biome ambience
+        run: npm run assets:ambience
       - name: Build production site
         run: npm run build
       - name: Configure GitHub Pages
