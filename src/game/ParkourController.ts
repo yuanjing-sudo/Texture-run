@@ -245,7 +245,6 @@ export class ParkourController {
     this.runDirector.restorePrevious(
       snapshot.chasmSeed,
       snapshot.chasmIndex,
-      snapshot.biomeId,
       snapshot.variation
     );
     this.nextChasmDistance = snapshot.distanceAtEntry + 125;
