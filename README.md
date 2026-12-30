@@ -66,7 +66,7 @@ Texture Run is designed as an **endless survival and score-chasing game**, not a
 
 The endless run director:
 - Rotates through all seven chasm biomes without repeating a biome within a seven-chasm cycle.
-- Avoids repeating the same chasm layout variation back-to-back.
+- Uses ten crossing patterns, including precision zig-zags and mixed moving/crumbling hazard gauntlets, and avoids repeating the same pattern back-to-back.
 - Seeds each generated crossing from the run seed and chasm index, so a checkpoint reload can continue the same procedural sequence.
 - Gradually shortens the recovery distance between later chasms while preserving a minimum recovery window.
 - Continues increasing crossing length after difficulty tier five by adding validated stepping-stone stages. Every generated jump is still checked by the reachability validator.
