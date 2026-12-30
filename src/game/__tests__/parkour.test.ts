@@ -5,6 +5,7 @@ import {
   CHASM_BIOMES,
   generateValidatedChasm,
   getDifficultyForChasm,
+  getEndlessStepBonus,
 } from '../ChasmGenerator';
 import {
   canReachPlatform,
@@ -484,6 +485,34 @@ test('Blueprint validation rejects duplicate IDs and corrupt platform numerics',
     platforms: valid.platforms.map((p, i) => i === 1 ? { ...p, moveAmp: -2 } : p),
   };
   assert.equal(validateChasmBlueprint(invalidMotion).valid, false);
+});
+
+// 15. Endless progression keeps adding route complexity after tier five.
+test('Endless chasm step count scales gradually beyond tier five', () => {
+  assert.equal(getEndlessStepBonus(1), 0);
+  assert.equal(getEndlessStepBonus(5), 0);
+  assert.equal(getEndlessStepBonus(11), 1);
+  assert.equal(getEndlessStepBonus(23), 3);
+  assert.equal(getEndlessStepBonus(1000), 4);
+
+  const early = generateValidatedChasm({
+    seed: 12345,
+    chasmIndex: 5,
+    variation: 'basic',
+    biomeId: 'celestial_abyss',
+    difficulty: 5,
+    entrySpeed: 24,
+  });
+  const deep = generateValidatedChasm({
+    seed: 12345,
+    chasmIndex: 29,
+    variation: 'basic',
+    biomeId: 'celestial_abyss',
+    difficulty: 5,
+    entrySpeed: 24,
+  });
+  assert.ok(deep.platforms.length >= early.platforms.length + 3);
+  assert.equal(validateChasmBlueprint(deep).valid, true);
 });
 
 console.log(`\nALL ${passed} PARKOUR TESTS PASSED`);
