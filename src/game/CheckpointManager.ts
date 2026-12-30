@@ -28,13 +28,13 @@ export function validateCheckpointSnapshot(input: unknown): CheckpointSnapshot |
   if (!input || typeof input !== 'object') return null;
   const o = input as Record<string, unknown>;
   if (o.version !== CHECKPOINT_VERSION) return null;
-  if (typeof o.chasmId !== 'string' || o.chasmId.length === 0) return null;
+  if (typeof o.chasmId !== 'string' || o.chasmId.length === 0 || o.chasmId.length > 128) return null;
   if (typeof o.chasmSeed !== 'number' || !Number.isFinite(o.chasmSeed)) return null;
-  if (typeof o.chasmIndex !== 'number' || !Number.isInteger(o.chasmIndex) || o.chasmIndex < 1) return null;
+  if (typeof o.chasmIndex !== 'number' || !Number.isSafeInteger(o.chasmIndex) || o.chasmIndex < 1) return null;
   if (typeof o.variation !== 'string' || !VALID_VARIATIONS.has(o.variation)) return null;
   if (typeof o.biomeId !== 'string' || !VALID_BIOMES.has(o.biomeId)) return null;
-  if (typeof o.difficulty !== 'number' || o.difficulty < 1 || o.difficulty > 5) return null;
-  if (typeof o.entrySpeed !== 'number' || o.entrySpeed < 8 || o.entrySpeed > 45) return null;
+  if (typeof o.difficulty !== 'number' || !Number.isInteger(o.difficulty) || o.difficulty < 1 || o.difficulty > 5) return null;
+  if (typeof o.entrySpeed !== 'number' || !Number.isFinite(o.entrySpeed) || o.entrySpeed < 8 || o.entrySpeed > 45) return null;
 
   return {
     version: CHECKPOINT_VERSION,
@@ -58,12 +58,30 @@ export function validateCheckpointSnapshot(input: unknown): CheckpointSnapshot |
       typeof o.goldenRushChargeAtEntry === 'number' && Number.isFinite(o.goldenRushChargeAtEntry)
         ? Math.max(0, Math.min(1, o.goldenRushChargeAtEntry))
         : undefined,
-    savedAt: typeof o.savedAt === 'number' ? o.savedAt : Date.now(),
-    retryCount: typeof o.retryCount === 'number' && o.retryCount >= 0 ? Math.floor(o.retryCount) : 0,
-    scoreAtEntry: typeof o.scoreAtEntry === 'number' && o.scoreAtEntry >= 0 ? o.scoreAtEntry : 0,
-    distanceAtEntry: typeof o.distanceAtEntry === 'number' && o.distanceAtEntry >= 0 ? o.distanceAtEntry : 0,
-    tokensAtEntry: typeof o.tokensAtEntry === 'number' && o.tokensAtEntry >= 0 ? Math.floor(o.tokensAtEntry) : 0,
-    comboAtEntry: typeof o.comboAtEntry === 'number' && o.comboAtEntry >= 0 ? Math.floor(o.comboAtEntry) : 0,
+    savedAt:
+      typeof o.savedAt === 'number' && Number.isFinite(o.savedAt) && o.savedAt >= 0
+        ? o.savedAt
+        : Date.now(),
+    retryCount:
+      typeof o.retryCount === 'number' && Number.isFinite(o.retryCount) && o.retryCount >= 0
+        ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(o.retryCount))
+        : 0,
+    scoreAtEntry:
+      typeof o.scoreAtEntry === 'number' && Number.isFinite(o.scoreAtEntry) && o.scoreAtEntry >= 0
+        ? o.scoreAtEntry
+        : 0,
+    distanceAtEntry:
+      typeof o.distanceAtEntry === 'number' && Number.isFinite(o.distanceAtEntry) && o.distanceAtEntry >= 0
+        ? o.distanceAtEntry
+        : 0,
+    tokensAtEntry:
+      typeof o.tokensAtEntry === 'number' && Number.isFinite(o.tokensAtEntry) && o.tokensAtEntry >= 0
+        ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(o.tokensAtEntry))
+        : 0,
+    comboAtEntry:
+      typeof o.comboAtEntry === 'number' && Number.isFinite(o.comboAtEntry) && o.comboAtEntry >= 0
+        ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(o.comboAtEntry))
+        : 0,
   };
 }
 

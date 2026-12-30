@@ -194,8 +194,51 @@ export function canReachPlatform(
  */
 export function validateChasmBlueprint(blueprint: ChasmBlueprint): ValidationResult {
   const { platforms, entrySpeed } = blueprint;
-  if (!platforms || platforms.length < 2) {
+  if (
+    !Number.isFinite(entrySpeed) ||
+    entrySpeed < 8 ||
+    entrySpeed > 45 ||
+    !Number.isInteger(blueprint.difficulty) ||
+    blueprint.difficulty < 1 ||
+    blueprint.difficulty > 5
+  ) {
+    return { valid: false, reason: 'Invalid chasm runtime parameters', maxGapRatio: 99, reachableCount: 0 };
+  }
+  if (!Array.isArray(platforms) || platforms.length < 2) {
     return { valid: false, reason: 'Too few platforms', maxGapRatio: 99, reachableCount: 0 };
+  }
+  const ids = new Set<string>();
+  for (const p of platforms) {
+    if (typeof p.id !== 'string' || p.id.length === 0 || ids.has(p.id)) {
+      return { valid: false, reason: 'Missing or duplicate platform id', maxGapRatio: 99, reachableCount: 0 };
+    }
+    ids.add(p.id);
+    if (
+      !Number.isFinite(p.x) ||
+      !Number.isFinite(p.y) ||
+      !Number.isFinite(p.zOffset) ||
+      !Number.isFinite(p.width) ||
+      !Number.isFinite(p.length) ||
+      !Number.isFinite(p.thickness) ||
+      !Number.isFinite(p.moveAmp) ||
+      !Number.isFinite(p.moveSpeed) ||
+      !Number.isFinite(p.movePhase) ||
+      !Number.isFinite(p.disappearDelay) ||
+      p.width < 1.6 ||
+      p.length < 2.2 ||
+      p.thickness <= 0 ||
+      p.moveAmp < 0 ||
+      p.moveSpeed < 0 ||
+      p.disappearDelay < 0
+    ) {
+      return { valid: false, reason: `Invalid platform geometry or motion: ${p.id}`, maxGapRatio: 99, reachableCount: 0 };
+    }
+    if (
+      (p.moveAxis !== 'none' && p.moveAxis !== 'x' && p.moveAxis !== 'y') ||
+      (p.kind === 'disappearing' && p.disappearDelay < 0.5)
+    ) {
+      return { valid: false, reason: `Invalid platform behaviour: ${p.id}`, maxGapRatio: 99, reachableCount: 0 };
+    }
   }
 
   const entry = platforms.find((p) => p.kind === 'entry');
@@ -210,19 +253,6 @@ export function validateChasmBlueprint(blueprint: ChasmBlueprint): ValidationRes
   }
   if (exit.width < 4.5 || exit.length < 4.5) {
     return { valid: false, reason: 'Exit platform too small', maxGapRatio: 99, reachableCount: 0 };
-  }
-
-  // Check for degenerate geometry values
-  for (const p of platforms) {
-    if (
-      !Number.isFinite(p.x) ||
-      !Number.isFinite(p.y) ||
-      !Number.isFinite(p.zOffset) ||
-      p.width < 1.6 ||
-      p.length < 2.2
-    ) {
-      return { valid: false, reason: `Invalid platform dimensions: ${p.id}`, maxGapRatio: 99, reachableCount: 0 };
-    }
   }
 
   // BFS reachability graph from entry -> exit

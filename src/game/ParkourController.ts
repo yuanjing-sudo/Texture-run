@@ -414,8 +414,11 @@ export class ParkourController {
         p.rimMat.emissive.set(frac < 0.45 ? '#ef4444' : '#f59e0b');
         p.rimMat.emissiveIntensity = 0.7 + flash * 1.1;
         const shake = (1 - frac) * 0.14;
-        p.group.position.x = p.localX + (Math.random() - 0.5) * shake;
-        p.group.rotation.z = (Math.random() - 0.5) * shake * 0.45;
+        // Seed the warning wobble from the platform phase so retries replay identically.
+        const wobble = Math.sin(this.elapsedTime * 71 + p.bp.movePhase * 13);
+        const tilt = Math.cos(this.elapsedTime * 59 + p.bp.movePhase * 7);
+        p.group.position.x = p.localX + wobble * shake * 0.5;
+        p.group.rotation.z = tilt * shake * 0.225;
         warningActive = true;
 
         if (p.disappearTimer <= 0) {

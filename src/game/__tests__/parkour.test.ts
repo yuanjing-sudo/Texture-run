@@ -430,4 +430,60 @@ test('Moving platform poses stay within declared oscillation envelope', () => {
   }
 });
 
+// 13. Strict checkpoint numeric validation (NaN and Infinity must never enter runtime state)
+test('Checkpoint validation rejects non-finite and fractional critical values', () => {
+  const storage = makeMemoryStorage();
+  const mgr = new CheckpointManager(storage);
+  const captured = mgr.capture({
+    chasmId: 'strict-checkpoint',
+    chasmSeed: 88,
+    chasmIndex: 2,
+    variation: 'basic',
+    biomeId: 'celestial_abyss',
+    difficulty: 2,
+    entrySpeed: 16,
+    scoreAtEntry: 120,
+    distanceAtEntry: 45,
+    tokensAtEntry: 8,
+    comboAtEntry: 3,
+  });
+
+  assert.equal(validateCheckpointSnapshot({ ...captured, difficulty: Number.NaN }), null);
+  assert.equal(validateCheckpointSnapshot({ ...captured, entrySpeed: Number.POSITIVE_INFINITY }), null);
+  assert.equal(validateCheckpointSnapshot({ ...captured, retryCount: Number.POSITIVE_INFINITY })?.retryCount, 0);
+  assert.equal(validateCheckpointSnapshot({ ...captured, scoreAtEntry: Number.POSITIVE_INFINITY })?.scoreAtEntry, 0);
+  assert.equal(validateCheckpointSnapshot({ ...captured, distanceAtEntry: Number.NaN })?.distanceAtEntry, 0);
+  assert.equal(validateCheckpointSnapshot({ ...captured, tokensAtEntry: Number.POSITIVE_INFINITY })?.tokensAtEntry, 0);
+  assert.equal(validateCheckpointSnapshot({ ...captured, savedAt: Number.NaN })?.savedAt === undefined, false);
+  assert.equal(validateCheckpointSnapshot({ ...captured, chasmId: 'x'.repeat(129) }), null);
+});
+
+// 14. Blueprint validator rejects duplicate IDs, non-finite geometry and invalid motion values
+test('Blueprint validation rejects duplicate IDs and corrupt platform numerics', () => {
+  const valid = generateValidatedChasm({
+    seed: 9090,
+    chasmIndex: 4,
+    variation: 'basic',
+    difficulty: 2,
+    entrySpeed: 16,
+  });
+  const duplicate = {
+    ...valid,
+    platforms: valid.platforms.map((p, i) => i === 1 ? { ...p, id: valid.platforms[0].id } : p),
+  };
+  assert.equal(validateChasmBlueprint(duplicate).valid, false);
+
+  const nonFinite = {
+    ...valid,
+    platforms: valid.platforms.map((p, i) => i === 1 ? { ...p, y: Number.NaN } : p),
+  };
+  assert.equal(validateChasmBlueprint(nonFinite).valid, false);
+
+  const invalidMotion = {
+    ...valid,
+    platforms: valid.platforms.map((p, i) => i === 1 ? { ...p, moveAmp: -2 } : p),
+  };
+  assert.equal(validateChasmBlueprint(invalidMotion).valid, false);
+});
+
 console.log(`\nALL ${passed} PARKOUR TESTS PASSED`);
