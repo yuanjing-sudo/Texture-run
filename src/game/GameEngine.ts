@@ -1625,21 +1625,6 @@ export class GameEngine {
             continue;
           }
 
-          if (o.kind === 'overhead_bar') {
-            // Cleanly slide underneath!
-            if (pTop > 1.42) {
-              o.triggered = true;
-              this.triggerGameOver();
-              return;
-            }
-            if (!o.nearMissAwarded) {
-              o.nearMissAwarded = true;
-              this.addComboPoints(30, true);
-              this.pushToast('Smooth Slide!', '+30', '#a5f3fc');
-            }
-            continue;
-          }
-
           // Standard jumpable/dodgeable hazards
           if (pBottom < o.height - 0.15) {
             // Golden Rush grants a temporary smash shield!
@@ -1655,7 +1640,7 @@ export class GameEngine {
             this.triggerGameOver();
             return;
           }
-        } else if (!o.nearMissAwarded && !o.destructible && o.kind !== 'overhead_bar' && o.z > PLAYER_Z + 0.5 && o.z < PLAYER_Z + 2.2) {
+        } else if (!o.nearMissAwarded && !o.destructible && o.z > PLAYER_Z + 0.5 && o.z < PLAYER_Z + 2.2) {
           // Near-miss bonus when dodging tightly past a hazard!
           if (dx < o.halfW + 1.45 && dx >= o.halfW + pHalfW) {
             o.nearMissAwarded = true;
