@@ -18,8 +18,12 @@ export class AudioManager {
   private ambientLoadPromises = new Map<string, Promise<AudioBuffer | null>>();
   private ambientSource: AudioBufferSourceNode | null = null;
   private ambientSourceGain: GainNode | null = null;
+  private ambientSourceSecondary: AudioBufferSourceNode | null = null;
+  private ambientSourceGainSecondary: GainNode | null = null;
   private desiredAmbientFile: string | null = null;
+  private desiredAmbientSecondaryFile: string | null = null;
   private activeAmbientFile: string | null = null;
+  private activeAmbientSecondaryFile: string | null = null;
   private uiAudioFiles: Array<{ filename: string; path: string }> = [];
   private pendingUiCue: 'click' | 'confirm' | 'back' | 'hover' | null = null;
   private audioLoadPromises = new Map<string, Promise<AudioBuffer | null>>();
@@ -359,6 +363,7 @@ export class AudioManager {
     const cached = this.ambientBuffers.get(file);
     if (cached) {
       if (this.desiredAmbientFile === file) this.switchAmbientBuffer(file);
+      if (this.desiredAmbientSecondaryFile === file) this.switchAmbientSecondaryBuffer(file);
       return cached;
     }
     const pending = this.ambientLoadPromises.get(file);
@@ -375,6 +380,7 @@ export class AudioManager {
         if (this.ctx !== context) return null;
         this.ambientBuffers.set(file, decoded);
         if (this.desiredAmbientFile === file) this.switchAmbientBuffer(file);
+        if (this.desiredAmbientSecondaryFile === file) this.switchAmbientSecondaryBuffer(file);
         return decoded;
       } catch {
         // Missing ambience never blocks gameplay.
@@ -447,23 +453,59 @@ export class AudioManager {
     this.activeAmbientFile = file;
   }
 
-  setAmbientScene(themeId: string) {
-    const scenes: Record<string, string> = {
-      rainbow_dunes: 'wind.ogg',
-      slime_factory: 'water.ogg',
-      marshmallow_mountains: 'wind.ogg',
-      bubble_paradise: 'birds.ogg',
-      chrome_city: 'indoor.ogg',
-      candy_kingdom: 'birds.ogg',
-      jelly_jungle: 'forest.ogg',
-      crystal_caverns: 'cave.ogg',
-      floating_islands: 'waves.ogg',
-      neon_dreamscape: 'crickets.mp3',
+  private switchAmbientSecondaryBuffer(file: string) {
+    if (!this.ctx || !this.ambientGain) return;
+    const buffer = this.ambientBuffers.get(file);
+    if (!buffer || this.activeAmbientSecondaryFile === file) return;
+
+    const now = this.ctx.currentTime;
+    const previousSource = this.ambientSourceSecondary;
+    const previousGain = this.ambientSourceGainSecondary;
+    const source = this.ctx.createBufferSource();
+    const sourceGain = this.ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    sourceGain.gain.setValueAtTime(0.0001, now);
+    source.connect(sourceGain);
+    sourceGain.connect(this.ambientGain);
+    source.start(now);
+    sourceGain.gain.setTargetAtTime(0.2, now, 0.85);
+
+    if (previousGain && previousSource) {
+      previousGain.gain.cancelScheduledValues(now);
+      previousGain.gain.setTargetAtTime(0.0001, now, 0.42);
+      try { previousSource.stop(now + 2.0); } catch { /* already stopped */ }
+    }
+    source.onended = () => {
+      source.disconnect();
+      sourceGain.disconnect();
     };
-    const file = scenes[themeId] ?? 'wind.ogg';
-    if (this.desiredAmbientFile === file) return;
-    this.desiredAmbientFile = file;
-    if (this.ctx) void this.loadAmbientFile(file);
+    this.ambientSourceSecondary = source;
+    this.ambientSourceGainSecondary = sourceGain;
+    this.activeAmbientSecondaryFile = file;
+  }
+
+  setAmbientScene(themeId: string) {
+    const scenes: Record<string, [string, string]> = {
+      rainbow_dunes: ['wind.ogg', 'grass.ogg'],
+      slime_factory: ['water.ogg', 'rain.ogg'],
+      marshmallow_mountains: ['wind.ogg', 'birds.ogg'],
+      bubble_paradise: ['birds.ogg', 'water.ogg'],
+      chrome_city: ['indoor.ogg', 'town.ogg'],
+      candy_kingdom: ['birds.ogg', 'water.ogg'],
+      jelly_jungle: ['forest.ogg', 'birds.ogg'],
+      crystal_caverns: ['cave.ogg', 'water.ogg'],
+      floating_islands: ['waves.ogg', 'wind.ogg'],
+      neon_dreamscape: ['crickets.mp3', 'rain.ogg'],
+    };
+    const [primary, secondary] = scenes[themeId] ?? ['wind.ogg', 'grass.ogg'];
+    if (this.desiredAmbientFile === primary && this.desiredAmbientSecondaryFile === secondary) return;
+    this.desiredAmbientFile = primary;
+    this.desiredAmbientSecondaryFile = secondary;
+    if (this.ctx) {
+      void this.loadAmbientFile(primary);
+      void this.loadAmbientFile(secondary);
+    }
   }
 
   updateSettings(settings: AudioSettings) {
@@ -1034,12 +1076,15 @@ export class AudioManager {
   dispose() {
     try {
       this.ambientSource?.stop();
+      this.ambientSourceSecondary?.stop();
       this.ctx?.close();
     } catch {
       // ignore
     }
     this.ambientSource = null;
     this.ambientSourceGain = null;
+    this.ambientSourceSecondary = null;
+    this.ambientSourceGainSecondary = null;
     this.ambientBuffers.clear();
     this.ambientLoadPromises.clear();
     this.uiAudioFiles = [];
