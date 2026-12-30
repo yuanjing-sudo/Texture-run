@@ -177,12 +177,12 @@ export class WorldGenerator {
    */
   public getTrackOffset(z: number): number {
     if (this.chasmGap) return 0;
-    return 2.15 * Math.sin(z * 0.018) + 0.92 * Math.sin(z * 0.043 + 0.72) + 0.28 * Math.sin(z * 0.078 + 1.15);
+    return 3.1 * Math.sin(z * 0.022) + 1.2 * Math.sin(z * 0.052 + 0.72) + 0.42 * Math.sin(z * 0.095 + 1.15);
   }
 
   public getTrackHeading(z: number): number {
     if (this.chasmGap) return 0;
-    const dxDz = 2.15 * 0.018 * Math.cos(z * 0.018) + 0.92 * 0.043 * Math.cos(z * 0.043 + 0.72) + 0.28 * 0.078 * Math.cos(z * 0.078 + 1.15);
+    const dxDz = 3.1 * 0.022 * Math.cos(z * 0.022) + 1.2 * 0.052 * Math.cos(z * 0.052 + 0.72) + 0.42 * 0.095 * Math.cos(z * 0.095 + 1.15);
     return Math.atan(dxDz);
   }
 
