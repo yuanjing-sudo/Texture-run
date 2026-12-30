@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getTrackHeading, getTrackOffset } from './TrackPath';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AudioManager } from './AudioManager';
 import { FootstepInteractionManager } from './FootstepInteractionManager';
@@ -1143,19 +1144,21 @@ export class GameEngine {
       const laneSway = Math.sin(this.menuTime * 0.65) * 1.85;
       this.lateralVel = Math.cos(this.menuTime * 0.65) * 1.85 * 0.65;
       this.playerX = laneSway;
-      this.player.update(dt, menuSpeed, this.playerX, 0, PLAYER_Z, this.lateralVel, true, false, false, (ev) => {
+      const menuWorldX = this.playerX + getTrackOffset(PLAYER_Z);
+      this.player.update(dt, menuSpeed, menuWorldX, 0, PLAYER_Z, this.lateralVel, true, false, false, (ev) => {
         const ch = this.world.getChunkAtZ(ev.worldZ);
         if (ch) {
-          this.footsteps.triggerStep(ch.surface, ev.worldX, ev.worldZ, ev.isLeft, 0.95, false);
+          this.footsteps.triggerStep(ch.surface, ev.worldX - getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, 0.95, false);
         }
       });
+      this.player.root.rotation.y = getTrackHeading(PLAYER_Z);
       this.particles.update(dt, menuSpeed * dt);
 
       // Scenic 3/4 hero angle leaving clean upper-left negative space for the title lockup
-      const camX = THREE.MathUtils.damp(this.camera.position.x, this.playerX * 0.35 + 3.8, 3, dt);
+      const camX = THREE.MathUtils.damp(this.camera.position.x, menuWorldX * 0.35 + 3.8, 3, dt);
       const camY = THREE.MathUtils.damp(this.camera.position.y, 4.4 + Math.sin(this.menuTime * 0.5) * 0.3, 3, dt);
       this.camera.position.set(camX, camY, 9.2);
-      this.camera.lookAt(this.playerX * 0.25 - 1.2, 1.35, -5.5);
+      this.camera.lookAt(menuWorldX * 0.25 - 1.2, 1.35, -5.5);
       return;
     }
 
@@ -1465,6 +1468,8 @@ export class GameEngine {
 
     // Advance procedural world chunks & blend atmosphere toward active biome theme
     const { activeTheme } = this.world.update(dt, effectiveSpeed, PLAYER_Z, this.runTime);
+    this.parkour.group.position.x = getTrackOffset(this.parkour.group.position.z);
+    this.parkour.group.rotation.y = getTrackHeading(this.parkour.group.position.z);
     const activeBiome = this.parkour.getActiveBiome();
     if (activeBiome && (overChasm || this.parkour.chasmEntryZ > -32)) {
       this.blendAtmosphere(
@@ -1491,7 +1496,7 @@ export class GameEngine {
     this.player.update(
       dt,
       effectiveSpeed,
-      this.playerX,
+      this.playerX + getTrackOffset(PLAYER_Z),
       this.playerY,
       PLAYER_Z,
       this.lateralVel,
@@ -1503,7 +1508,7 @@ export class GameEngine {
           const plat = this.parkour.getPlatformById(this.activePlatformId);
           if (!plat) return;
           const speedFactor = THREE.MathUtils.clamp(effectiveSpeed / BASE_SPEED, 0.9, 1.45);
-          const res = this.footsteps.triggerStep(plat.surface, ev.worldX, ev.worldZ, ev.isLeft, speedFactor, true);
+          const res = this.footsteps.triggerStep(plat.surface, ev.worldX - getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, speedFactor, true);
           if (res.bubblesPopped > 0) {
             this.bubblesPoppedRun += res.bubblesPopped;
             this.addComboPoints(res.bubblesPopped * 10, true);
@@ -1529,7 +1534,7 @@ export class GameEngine {
         }
 
         const speedFactor = THREE.MathUtils.clamp(effectiveSpeed / BASE_SPEED, 0.9, 1.45);
-        const res = this.footsteps.triggerStep(chunk.surface, ev.worldX, ev.worldZ, ev.isLeft, speedFactor, true);
+        const res = this.footsteps.triggerStep(chunk.surface, ev.worldX - getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, speedFactor, true);
         if (res.bubblesPopped > 0) {
           this.bubblesPoppedRun += res.bubblesPopped;
           this.addComboPoints(res.bubblesPopped * 10, true);
@@ -1543,6 +1548,7 @@ export class GameEngine {
       this.activeGroundY,
       this.ropeSwingTimer > 0
     );
+    this.player.root.rotation.y = getTrackHeading(PLAYER_Z);
 
     // Unlocked cosmetic trail particles
     const trail = TRAILS.find((t) => t.id === this.progression.data.selectedTrail);
@@ -1718,7 +1724,7 @@ export class GameEngine {
       this.camera.updateProjectionMatrix();
     }
 
-    const desiredX = this.playerX * 0.62 * strength;
+    const desiredX = (this.playerX + getTrackOffset(PLAYER_Z)) * 0.62 * strength;
     const desiredY = 5.6 + this.playerY * 0.35;
     const desiredZ = 10.6;
 

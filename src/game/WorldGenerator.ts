@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getTrackHeading, getTrackOffset } from './TrackPath';
 import { DeformableSurface } from './MaterialDeformationSystem';
 import { WorldAssetLibrary } from './WorldAssetLibrary';
 import { MATERIAL_ORDER, WORLD_ORDER, WORLD_THEMES } from './MaterialRegistry';
@@ -240,7 +241,8 @@ export class WorldGenerator {
 
   private configureChunk(chunk: TrackChunk, zCenter: number, sequenceIndex: number, isSafe: boolean) {
     chunk.zCenter = zCenter;
-    chunk.surface.group.position.set(0, 0, zCenter);
+    chunk.surface.group.position.set(getTrackOffset(zCenter), 0, zCenter);
+    chunk.surface.group.rotation.y = getTrackHeading(zCenter);
 
     // Clear previous obstacles & tokens
     for (const o of chunk.obstacles) {
@@ -706,6 +708,8 @@ export class WorldGenerator {
 
     const posX = x;
     g.position.set(posX, 0, worldZ);
+    g.position.set(getTrackOffset(worldZ) + posX, 0, worldZ);
+    g.rotation.y = getTrackHeading(worldZ);
     this.group.add(g);
 
     chunk.obstacles.push({
@@ -742,6 +746,7 @@ export class WorldGenerator {
     const mesh = new THREE.Mesh(this.tokenGeo, this.tokenMat);
     mesh.position.set(x, y, z);
     mesh.scale.set(0.92, 1.05, 0.55);
+    mesh.position.x = getTrackOffset(z) + x;
     this.group.add(mesh);
     chunk.tokens.push({
       mesh,
@@ -760,20 +765,22 @@ export class WorldGenerator {
     for (let i = 0; i < this.chunks.length; i++) {
       const c = this.chunks[i];
       c.zCenter += dz;
-      c.surface.group.position.z = c.zCenter;
+      c.surface.group.position.set(getTrackOffset(c.zCenter), 0, c.zCenter);
+      c.surface.group.rotation.y = getTrackHeading(c.zCenter);
       c.surface.update(dt);
 
       // Move chunk obstacles & animate them
       for (let j = 0; j < c.obstacles.length; j++) {
         const o = c.obstacles[j];
         o.z += dz;
-        o.mesh.position.z = o.z;
+        o.mesh.position.set(getTrackOffset(o.z) + o.x, o.mesh.position.y, o.z);
+        o.mesh.rotation.y = getTrackHeading(o.z);
 
         if (o.kind === 'foam_mover') {
           o.phase += dt * o.moveSpeed;
           const offset = Math.sin(o.phase) * o.moveAmp;
           o.x = THREE.MathUtils.clamp(o.lane * LANE_WIDTH + offset, -LANE_WIDTH - 0.15, LANE_WIDTH + 0.15);
-          o.mesh.position.x = o.x;
+          o.mesh.position.x = getTrackOffset(o.z) + o.x;
         } else if (o.kind === 'rope_swing' && o.swingPivot) {
           o.swingPivot.rotation.z = Math.sin(timeSec * 2.45 + o.phase) * 0.3;
           o.swingPivot.rotation.x = Math.cos(timeSec * 1.7 + o.phase) * 0.08;
@@ -805,7 +812,7 @@ export class WorldGenerator {
         const t = c.tokens[j];
         t.z += dz;
         if (!t.collected) {
-          t.mesh.position.z = t.z;
+          t.mesh.position.set(getTrackOffset(t.z) + t.x, t.mesh.position.y, t.z);
           t.mesh.position.y = t.y + Math.sin(timeSec * 4.2 + t.phase) * 0.16;
           t.mesh.rotation.y += dt * 3.1;
         }
