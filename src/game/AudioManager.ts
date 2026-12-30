@@ -14,14 +14,19 @@ export class AudioManager {
   private reverbGain: GainNode | null = null;
   private reverbNode: ConvolverNode | null = null;
   private ambientGain: GainNode | null = null;
+  private ambientBuffers = new Map<string, AudioBuffer>();
+  private ambientLoadPromises = new Map<string, Promise<AudioBuffer | null>>();
+  private ambientSource: AudioBufferSourceNode | null = null;
+  private ambientSourceGain: GainNode | null = null;
+  private desiredAmbientFile: string | null = null;
+  private activeAmbientFile: string | null = null;
+  private uiAudioFiles: Array<{ filename: string; path: string }> = [];
+  private pendingUiCue: 'click' | 'confirm' | 'back' | 'hover' | null = null;
+  private audioLoadPromises = new Map<string, Promise<AudioBuffer | null>>();
   private noiseBuffer: AudioBuffer | null = null;
   private pinkBuffer: AudioBuffer | null = null;
   private brownBuffer: AudioBuffer | null = null;
-  private ambientOscA: OscillatorNode | null = null;
-  private ambientOscB: OscillatorNode | null = null;
-  private ambientFilter: BiquadFilterNode | null = null;
   private settings: AudioSettings;
-  private currentAmbientHz = 196;
   private unlocked = false;
   private foleyBuffers = new Map<string, AudioBuffer>();
   private readonly foleyFiles: Record<MaterialId, string[]> = {
@@ -134,12 +139,81 @@ export class AudioManager {
       // Source audio is exclusively recorded CC0 Foley; no generated tone bed.
       this.ambientGain.gain.value = 0;
       void this.loadFoleySamples();
+      if (this.desiredAmbientFile) void this.loadAmbientFile(this.desiredAmbientFile);
+      void this.loadUiAudioLibrary();
       this.applySettings();
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     this.unlocked = true;
+  }
+
+  private async loadAssetBuffer(path: string): Promise<AudioBuffer | null> {
+    const cached = this.foleyBuffers.get(path);
+    if (cached) return cached;
+    const pending = this.audioLoadPromises.get(path);
+    if (pending) return pending;
+    const context = this.ctx;
+    if (!context || typeof fetch === 'undefined') return null;
+
+    const request = (async () => {
+      try {
+        const response = await fetch(import.meta.env.BASE_URL + path);
+        if (!response.ok) return null;
+        const data = await response.arrayBuffer();
+        const decoded = await context.decodeAudioData(data);
+        if (this.ctx !== context) return null;
+        this.foleyBuffers.set(path, decoded);
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        this.audioLoadPromises.delete(path);
+      }
+    })();
+    this.audioLoadPromises.set(path, request);
+    return request;
+  }
+
+  private async playLibrarySample(path: string, intensity = 0.28) {
+    const context = this.ctx;
+    if (!context || !this.canPlay() || !this.sfxGain) return;
+    const buffer = await this.loadAssetBuffer(path);
+    if (!buffer || this.ctx !== context || !this.canPlay() || !this.sfxGain) return;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = randRange(0.96, 1.04);
+    gain.gain.setValueAtTime(0.0001, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.015, intensity), context.currentTime + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + Math.min(1.4, Math.max(0.18, buffer.duration)));
+    source.connect(gain);
+    gain.connect(this.sfxGain);
+    source.start();
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+    };
+  }
+
+  playUiCue(cue: 'click' | 'confirm' | 'back' | 'hover' = 'click') {
+    if (this.settings.muted) return;
+    if (!this.uiAudioFiles.length) {
+      this.pendingUiCue = cue;
+      return;
+    }
+    if (!this.canPlay()) return;
+    const patterns: Record<typeof cue, RegExp> = {
+      click: /click|tap|select|button/i,
+      confirm: /confirm|success|accept|unlock|complete|start|check/i,
+      back: /back|cancel|close|deny/i,
+      hover: /hover|rollover|over/i,
+    };
+    const matches = this.uiAudioFiles.filter((file) => patterns[cue].test(file.filename));
+    const pool = matches.length ? matches : this.uiAudioFiles;
+    const selected = pool[Math.floor(Math.random() * pool.length)];
+    if (selected) void this.playLibrarySample(selected.path, cue === 'hover' ? 0.12 : 0.26);
   }
 
   private async loadFoleySamples() {
@@ -227,42 +301,115 @@ export class AudioManager {
     this.brownBuffer = brown;
   }
 
-  private startAmbientBed() {
-    if (!this.ctx || !this.ambientGain) return;
-    this.ambientFilter = this.ctx.createBiquadFilter();
-    this.ambientFilter.type = 'lowpass';
-    this.ambientFilter.frequency.value = 380;
-    this.ambientFilter.Q.value = 0.7;
-    this.ambientFilter.connect(this.ambientGain);
+  private async loadAmbientFile(file: string): Promise<AudioBuffer | null> {
+    const cached = this.ambientBuffers.get(file);
+    if (cached) {
+      if (this.desiredAmbientFile === file) this.switchAmbientBuffer(file);
+      return cached;
+    }
+    const pending = this.ambientLoadPromises.get(file);
+    if (pending) return pending;
+    const context = this.ctx;
+    if (!context || typeof fetch === 'undefined') return null;
 
-    this.ambientOscA = this.ctx.createOscillator();
-    this.ambientOscA.type = 'sine';
-    this.ambientOscA.frequency.value = this.currentAmbientHz;
-
-    this.ambientOscB = this.ctx.createOscillator();
-    this.ambientOscB.type = 'triangle';
-    this.ambientOscB.frequency.value = this.currentAmbientHz * 1.498;
-
-    const gA = this.ctx.createGain();
-    gA.gain.value = 0.055;
-    const gB = this.ctx.createGain();
-    gB.gain.value = 0.02;
-
-    this.ambientOscA.connect(gA);
-    this.ambientOscB.connect(gB);
-    gA.connect(this.ambientFilter);
-    gB.connect(this.ambientFilter);
-
-    this.ambientOscA.start();
-    this.ambientOscB.start();
+    const request = (async () => {
+      try {
+        const response = await fetch(import.meta.env.BASE_URL + 'assets/audio/ambient/' + file);
+        if (!response.ok) return null;
+        const data = await response.arrayBuffer();
+        const decoded = await context.decodeAudioData(data);
+        if (this.ctx !== context) return null;
+        this.ambientBuffers.set(file, decoded);
+        if (this.desiredAmbientFile === file) this.switchAmbientBuffer(file);
+        return decoded;
+      } catch {
+        // Missing ambience never blocks gameplay.
+        return null;
+      } finally {
+        this.ambientLoadPromises.delete(file);
+      }
+    })();
+    this.ambientLoadPromises.set(file, request);
+    return request;
   }
 
-  setAmbientTone(hz: number) {
-    this.currentAmbientHz = hz;
-    if (!this.ctx || !this.ambientOscA || !this.ambientOscB) return;
-    const t = this.ctx.currentTime;
-    this.ambientOscA.frequency.setTargetAtTime(hz, t, 0.8);
-    this.ambientOscB.frequency.setTargetAtTime(hz * 1.498, t, 0.8);
+  private async loadUiAudioLibrary() {
+    if (typeof fetch === 'undefined') return;
+    try {
+      const response = await fetch(import.meta.env.BASE_URL + 'assets/audio/kenney/manifest.json');
+      if (!response.ok) return;
+      const manifest = await response.json() as {
+        files?: Array<{ filename?: string; path?: string; pack?: string }>;
+      };
+      this.uiAudioFiles = (manifest.files ?? [])
+        .filter((file) =>
+          !!file.filename &&
+          !!file.path &&
+          (file.pack === 'interface-sounds' || file.pack === 'ui-audio')
+        )
+        .map((file) => ({ filename: file.filename!, path: file.path! }));
+      const queued = this.pendingUiCue;
+      this.pendingUiCue = null;
+      if (queued) this.playUiCue(queued);
+    } catch {
+      // The original tactile Foley library remains available if the optional UI pack is offline.
+    }
+  }
+
+  private switchAmbientBuffer(file: string) {
+    if (!this.ctx || !this.ambientGain) return;
+    const buffer = this.ambientBuffers.get(file);
+    if (!buffer || this.activeAmbientFile === file) return;
+
+    const now = this.ctx.currentTime;
+    const previousSource = this.ambientSource;
+    const previousGain = this.ambientSourceGain;
+    const source = this.ctx.createBufferSource();
+    const sourceGain = this.ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    sourceGain.gain.setValueAtTime(0.0001, now);
+    source.connect(sourceGain);
+    sourceGain.connect(this.ambientGain);
+    source.start(now);
+    sourceGain.gain.setTargetAtTime(0.62, now, 0.65);
+
+    if (previousGain && previousSource) {
+      previousGain.gain.cancelScheduledValues(now);
+      previousGain.gain.setTargetAtTime(0.0001, now, 0.38);
+      try {
+        previousSource.stop(now + 1.8);
+      } catch {
+        // The previous loop may already have stopped.
+      }
+    }
+
+    source.onended = () => {
+      source.disconnect();
+      sourceGain.disconnect();
+    };
+    this.ambientSource = source;
+    this.ambientSourceGain = sourceGain;
+    this.activeAmbientFile = file;
+  }
+
+  setAmbientScene(themeId: string) {
+    const scenes: Record<string, string> = {
+      rainbow_dunes: 'wind.ogg',
+      slime_factory: 'water.ogg',
+      marshmallow_mountains: 'wind.ogg',
+      bubble_paradise: 'birds.ogg',
+      chrome_city: 'indoor.ogg',
+      candy_kingdom: 'birds.ogg',
+      jelly_jungle: 'forest.ogg',
+      crystal_caverns: 'cave.ogg',
+      floating_islands: 'waves.ogg',
+      neon_dreamscape: 'crickets.mp3',
+    };
+    const file = scenes[themeId] ?? 'wind.ogg';
+    if (this.desiredAmbientFile === file) return;
+    this.desiredAmbientFile = file;
+    if (this.ctx) void this.loadAmbientFile(file);
   }
 
   updateSettings(settings: AudioSettings) {
@@ -813,12 +960,17 @@ export class AudioManager {
 
   dispose() {
     try {
-      this.ambientOscA?.stop();
-      this.ambientOscB?.stop();
+      this.ambientSource?.stop();
       this.ctx?.close();
     } catch {
       // ignore
     }
+    this.ambientSource = null;
+    this.ambientSourceGain = null;
+    this.ambientBuffers.clear();
+    this.ambientLoadPromises.clear();
+    this.uiAudioFiles = [];
+    this.audioLoadPromises.clear();
     this.ctx = null;
   }
 }

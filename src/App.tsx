@@ -125,7 +125,7 @@ export function App() {
 
             <div className="pointer-events-auto flex flex-wrap items-center gap-3">
               <button
-                onClick={() => engineRef.current?.startGame()}
+                onClick={() => { engineRef.current?.startGame(); engineRef.current?.audio.playUiCue('confirm'); }}
                 className="btn-tactile flex items-center gap-2.5 rounded-2xl bg-slate-950 px-8 py-3.5 font-display text-lg font-extrabold text-amber-300 border-2 border-amber-300 shadow-[0_6px_0_rgba(15,23,42,0.55)] cursor-pointer"
               >
                 <Play className="h-5 w-5 fill-current" />
@@ -134,7 +134,7 @@ export function App() {
 
               {snapshot.hasSavedCheckpoint && (
                 <button
-                  onClick={() => engineRef.current?.resumeSavedCheckpoint()}
+                  onClick={() => { engineRef.current?.resumeSavedCheckpoint(); engineRef.current?.audio.playUiCue('confirm'); }}
                   className="btn-tactile flex items-center gap-2 rounded-2xl bg-cyan-400 px-5 py-3.5 font-display text-sm font-extrabold text-slate-950 border-2 border-slate-900 shadow-[0_4px_0_rgba(15,23,42,0.35)] cursor-pointer"
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -143,7 +143,7 @@ export function App() {
               )}
 
               <button
-                onClick={() => engineRef.current?.openLab()}
+                onClick={() => { engineRef.current?.openLab(); engineRef.current?.audio.playUiCue('click'); }}
                 className="btn-tactile flex items-center gap-2 rounded-2xl bg-white/94 px-5 py-3.5 font-display text-sm font-bold text-slate-950 border-2 border-slate-900 shadow-[0_4px_0_rgba(15,23,42,0.3)] cursor-pointer"
               >
                 <FlaskConical className="h-4 w-4" />
@@ -153,21 +153,21 @@ export function App() {
 
             <div className="pointer-events-auto flex flex-wrap items-center gap-2">
               <button
-                onClick={() => setModal('characters')}
+                onClick={() => { engineRef.current?.audio.unlock(); engineRef.current?.audio.playUiCue('click'); setModal('characters'); }}
                 className="btn-tactile flex items-center gap-1.5 rounded-xl bg-slate-900/82 px-3.5 py-2 text-xs font-semibold text-white border border-white/15 cursor-pointer"
               >
                 <Users className="h-3.5 w-3.5" />
                 <span>Characters</span>
               </button>
               <button
-                onClick={() => setModal('collection')}
+                onClick={() => { engineRef.current?.audio.unlock(); engineRef.current?.audio.playUiCue('click'); setModal('collection'); }}
                 className="btn-tactile flex items-center gap-1.5 rounded-xl bg-slate-900/82 px-3.5 py-2 text-xs font-semibold text-white border border-white/15 cursor-pointer"
               >
                 <Award className="h-3.5 w-3.5" />
                 <span>Collection</span>
               </button>
               <button
-                onClick={() => setModal('settings')}
+                onClick={() => { engineRef.current?.audio.unlock(); engineRef.current?.audio.playUiCue('click'); setModal('settings'); }}
                 className="btn-tactile flex items-center gap-1.5 rounded-xl bg-slate-900/82 px-3.5 py-2 text-xs font-semibold text-white border border-white/15 cursor-pointer"
               >
                 <Settings className="h-3.5 w-3.5" />
@@ -222,7 +222,7 @@ export function App() {
                 {snapshot.muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
               </button>
               <button
-                onClick={() => engineRef.current?.pauseGame()}
+                onClick={() => { engineRef.current?.audio.playUiCue('click'); engineRef.current?.pauseGame(); }}
                 aria-label="Pause"
                 className="pointer-events-auto btn-tactile rounded-xl bg-slate-950/82 p-2.5 text-white border border-white/12 cursor-pointer"
               >
@@ -305,21 +305,21 @@ export function App() {
             </p>
             <div className="space-y-2.5">
               <button
-                onClick={() => engineRef.current?.resumeGame()}
+                onClick={() => { engineRef.current?.resumeGame(); engineRef.current?.audio.playUiCue('confirm'); }}
                 className="btn-tactile w-full flex items-center justify-center gap-2 rounded-xl bg-amber-400 py-3 text-sm font-bold text-slate-950 cursor-pointer"
               >
                 <Play className="h-4 w-4 fill-current" />
                 <span>Resume</span>
               </button>
               <button
-                onClick={() => engineRef.current?.startGame()}
+                onClick={() => { engineRef.current?.startGame(); engineRef.current?.audio.playUiCue('confirm'); }}
                 className="btn-tactile w-full flex items-center justify-center gap-2 rounded-xl bg-white/10 py-2.5 text-sm font-semibold text-white cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>Restart</span>
               </button>
               <button
-                onClick={() => engineRef.current?.returnToMenu()}
+                onClick={() => { engineRef.current?.audio.playUiCue('back'); engineRef.current?.returnToMenu(); }}
                 className="btn-tactile w-full flex items-center justify-center gap-2 rounded-xl bg-white/6 py-2.5 text-sm font-semibold text-slate-300 cursor-pointer"
               >
                 <Home className="h-4 w-4" />
@@ -397,14 +397,14 @@ export function App() {
 
             <div className="flex gap-2.5">
               <button
-                onClick={() => engineRef.current?.startGame()}
+                onClick={() => { engineRef.current?.startGame(); engineRef.current?.audio.playUiCue('confirm'); }}
                 className="btn-tactile flex-1 flex items-center justify-center gap-2 rounded-xl bg-amber-400 py-3 text-sm font-bold text-slate-950 cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>Play Again</span>
               </button>
               <button
-                onClick={() => engineRef.current?.returnToMenu()}
+                onClick={() => { engineRef.current?.audio.playUiCue('back'); engineRef.current?.returnToMenu(); }}
                 className="btn-tactile flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold text-white cursor-pointer"
               >
                 <Home className="h-4 w-4" />

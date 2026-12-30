@@ -38,3 +38,30 @@ All 20 playable surfaces are assigned recorded samples rather than generated foo
 - **CC0 Sounds / 40 CC0 Water Splash & Slime SFX** — CC0 sample files used for liquid surfaces. Source: https://cc0-sounds.exi.software/sounds/40-cc0-water-splash-slime-sfx
 
 The runtime loads the selected files as local assets. If a file fails to load, that surface is silent rather than falling back to synthesized footsteps. The audio mapping intentionally uses the closest available recorded Foley category for fantasy surfaces; those mappings are documented in `src/game/AudioManager.ts`.
+
+## Curated 3D environment models
+
+The game build downloads 500+ selected, self-contained GLB models authored by **Kenney** from the Nature Kit, Platformer Kit, Castle Kit, Space Kit and Prototype Kit. The downloadable mirror provides a machine-readable catalog and embedded-texture GLBs:
+
+- Original creator and pack pages: https://kenney.nl/assets
+- Model mirror: https://github.com/Hidencod/tge-assets
+- Mirror catalog: https://github.com/Hidencod/tge-assets/blob/main/catalog.json
+- License: **CC0 1.0**. The mirror's LICENSE states that the models and converted GLB derivatives are CC0.
+- The build retains model IDs, pack names, file sizes and source paths in \`public/assets/models/manifest.json\`.
+
+Only positively curated environment, nature, terrain, architecture and decorative-prop categories are included. The runtime loads a few theme-matched models per chunk, caches source geometry/materials, and retains procedural scenery as a fallback.
+
+## Expanded recorded sound library
+
+Two official Kenney UI audio packs are fetched during CI and deployment:
+
+| Pack | Source | License |
+|---|---|---|
+| Interface Sounds | https://kenney.nl/assets/interface-sounds | CC0 1.0 |
+| UI Audio | https://kenney.nl/assets/ui-audio | CC0 1.0 |
+
+The original \`License.txt\` from each downloaded archive is preserved in its asset folder. The generated \`public/assets/audio/kenney/manifest.json\` records the pack, filename, category, path and byte size. The interface subset is decoded lazily when a UI cue is played; the full sound collection is not decoded into memory at startup.
+
+## Recorded biome ambience
+
+Fourteen recorded ambient files are bundled from the CC0-only collection at https://github.com/BrenoBertucci/Terrarium/tree/main/assets/audio. The source repository's per-file provenance and license notes are retained at \`public/assets/audio/ambient/SOURCE_CREDITS.md\`. Each source file is identified there by its original author and source page. The game crossfades locally hosted ambience beds as the environment changes; missing files fail silently.

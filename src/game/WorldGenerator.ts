@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DeformableSurface } from './MaterialDeformationSystem';
+import { WorldAssetLibrary } from './WorldAssetLibrary';
 import { MATERIAL_ORDER, WORLD_ORDER, WORLD_THEMES } from './MaterialRegistry';
 import type { ProceduralTextures } from './ProceduralTextures';
 import type { MaterialId, WorldThemeDef, WorldThemeId } from './types';
@@ -50,6 +51,7 @@ export interface ActiveToken {
 
 export interface TrackChunk {
   index: number;
+  sceneryRevision: number;
   surface: DeformableSurface;
   railLeft: THREE.Mesh;
   railRight: THREE.Mesh;
@@ -65,6 +67,8 @@ export class WorldGenerator {
   public group = new THREE.Group();
   public chunks: TrackChunk[] = [];
   private textures: ProceduralTextures;
+  private assetLibrary = new WorldAssetLibrary();
+  private disposed = false;
   private chunkCursor = 0;
   private obstacleIdCounter = 1;
   private currentThemeIndex = 0;
@@ -144,6 +148,7 @@ export class WorldGenerator {
 
       const chunk: TrackChunk = {
         index: i,
+        sceneryRevision: 0,
         surface,
         railLeft,
         railRight,
@@ -306,12 +311,14 @@ export class WorldGenerator {
       ch.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const m = obj as THREE.Mesh;
-          if (m.geometry && m.geometry !== this.sharedBankGeo) {
-            m.geometry.dispose();
-          }
-          if (m.material) {
-            if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
-            else m.material.dispose();
+          if (!m.userData.sharedAsset) {
+            if (m.geometry && m.geometry !== this.sharedBankGeo) {
+              m.geometry.dispose();
+            }
+            if (m.material) {
+              if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
+              else m.material.dispose();
+            }
           }
         }
       });
@@ -322,7 +329,9 @@ export class WorldGenerator {
   private populateScenery(chunk: TrackChunk, theme: WorldThemeDef) {
     this.clearScenery(chunk.sceneryGroup);
 
-    // Build rich composite themed props flanking both sides (natural horizon framing, never boxed walls)
+    // Procedural props remain a guaranteed fallback while the curated GLB library streams in.
+    const fallbackGroup = new THREE.Group();
+    fallbackGroup.name = 'procedural-scenery-fallback';
     const propCount = 4;
     for (let i = 0; i < propCount; i++) {
       const side = i % 2 === 0 ? -1 : 1;
@@ -331,8 +340,23 @@ export class WorldGenerator {
       const clr = theme.propColors[(i + chunk.index) % theme.propColors.length];
       const prop = this.buildThemeProp(theme.id, clr, side);
       prop.position.set(side * distX, -0.25, localZ);
-      chunk.sceneryGroup.add(prop);
+      fallbackGroup.add(prop);
     }
+    chunk.sceneryGroup.add(fallbackGroup);
+
+    const expectedZ = chunk.zCenter;
+    const revision = ++chunk.sceneryRevision;
+    void this.assetLibrary.createThemeProps(theme.id, chunk.index).then((assetGroup) => {
+      // A recycled or reset chunk may look identical again; the revision token rejects stale requests.
+      if (this.disposed || chunk.sceneryRevision !== revision || chunk.zCenter !== expectedZ || chunk.worldThemeId !== theme.id) {
+        assetGroup.clear();
+        return;
+      }
+      if (assetGroup.children.length > 0) {
+        chunk.sceneryGroup.add(assetGroup);
+        fallbackGroup.visible = false;
+      }
+    });
 
     // Wide subtle ground apron beneath rails extending outward into horizon fog
     const bankMat = new THREE.MeshStandardMaterial({
@@ -792,6 +816,7 @@ export class WorldGenerator {
   }
 
   public dispose() {
+    this.disposed = true;
     this.chunks.forEach((c) => {
       c.obstacles.forEach((o) => this.group.remove(o.mesh));
       c.tokens.forEach((t) => this.group.remove(t.mesh));
@@ -808,5 +833,6 @@ export class WorldGenerator {
     this.warnRingMat.dispose();
     this.obstacleGeos.forEach((g) => g.dispose());
     this.obstacleMats.forEach((m) => m.dispose());
+    this.assetLibrary.dispose();
   }
 }

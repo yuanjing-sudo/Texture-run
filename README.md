@@ -16,7 +16,7 @@ The site is deployed from the `main` branch using GitHub Actions and GitHub Page
 - Combo scoring, texture streaks, near misses and Golden Rush.
 - Unlockable characters, trails, tokens, collection and challenges.
 - Interactive Texture Laboratory for experimenting with materials and combinations.
-- Endless procedural chasm parkour with eight challenge variations and seven visual biomes.
+- Endless procedural chasm parkour with ten challenge variations and seven visual biomes.
 - Material-specific stepping-stone physics, moving and disappearing platforms, checkpoints and unlimited deterministic retries.
 - Responsive desktop and mobile controls.
 
@@ -72,3 +72,28 @@ The endless run director:
 - Continues increasing crossing length after difficulty tier five by adding validated stepping-stone stages. Every generated jump is still checked by the reachability validator.
 
 The game has no final level. Progress is measured by distance, score, cleared chasms, collected tokens, combos and personal bests.
+
+
+## Curated professional asset library
+
+The production workflows prepare a substantial, locally hosted asset collection instead of hotlinking media during play:
+
+- **500+ curated 3D environment props** from Kenney's CC0 Nature, Platformer, Castle, Space and Prototype packs. The selected GLB models are downloaded from a public self-contained model mirror, validated by GLB signature and catalog size, and indexed in a generated manifest.
+- **200+ local recorded audio files**: 150+ CC0 UI sounds from Kenney Interface Sounds and UI Audio, alongside the existing material-specific surface Foley and fourteen recorded CC0 ambience beds. Original pack license files are preserved beside the downloaded audio.
+- **14 recorded CC0 ambience beds** covering forest, birds, cave, wind, rain, water, waves, fire and other environmental layers. Their source credit sheet is bundled with the game.
+- Existing **Poly Haven CC0 scanned PBR materials** remain locally bundled, with procedural shader fallbacks for every surface.
+
+\`WorldAssetLibrary\` streams only a small biome-relevant selection of GLB models per active world chunk, caches shared geometry/materials, and leaves procedural props visible until curated models finish loading. This keeps the full library available without loading hundreds of models into memory at once. If an asset is missing, the procedural world remains playable.
+
+Audio uses local recorded ambience loops that crossfade when biomes change. The UI Foley library is loaded on demand and uses short randomized variations. No third-party audio is hotlinked at runtime.
+
+Prepare the complete asset set locally with:
+
+\`\`\`bash
+npm run assets:all
+npm run lint
+npm test
+npm run build
+\`\`\`
+
+See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for source and licensing details.
