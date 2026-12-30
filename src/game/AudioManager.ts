@@ -770,131 +770,45 @@ export class AudioManager {
     }
   }
 
+  // Gameplay/UI cues are also sampled Foley: no oscillator-generated sound effects.
   playJump() {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(200, t);
-    osc.frequency.exponentialRampToValueAtTime(520, t + 0.14);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.16, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    osc.connect(g);
-    g.connect(this.sfxGain!);
-    osc.start(t);
-    osc.stop(t + 0.18);
-    this.burstNoise(ctx, this.sfxGain!, t, 'pink', 'bandpass', 720, 1900, 1.0, 0.01, 0.12, 0.1);
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedFoley('foam', 0.9, 0, this.ctx.currentTime);
   }
 
   playSlide() {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    this.burstNoise(ctx, this.sfxGain!, t, 'pink', 'bandpass', 960, 340, 1.0, 0.018, 0.25, 0.2);
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedFoley('carpet', 0.82, 0, this.ctx.currentTime);
   }
 
   playLaneSwitch() {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(270, t);
-    osc.frequency.exponentialRampToValueAtTime(440, t + 0.055);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.08, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-    osc.connect(g);
-    g.connect(this.sfxGain!);
-    osc.start(t);
-    osc.stop(t + 0.08);
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedFoley('chrome', 0.48, 0, this.ctx.currentTime);
   }
 
   playToken(combo = 1) {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
-    const base = notes[Math.min(notes.length - 1, combo % notes.length)];
-    [1, 1.5].forEach((m, i) => {
-      const osc = ctx.createOscillator();
-      osc.type = i === 0 ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(base * m, t + i * 0.015);
-      osc.frequency.exponentialRampToValueAtTime(base * m * 1.12, t + 0.08);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(i === 0 ? 0.14 : 0.06, t + i * 0.015);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      osc.connect(g);
-      g.connect(this.sfxGain!);
-      osc.start(t + i * 0.015);
-      osc.stop(t + 0.26);
-    });
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedFoley('crystal', Math.min(1.2, 0.62 + combo * 0.035), 0, this.ctx.currentTime);
   }
 
   playNearMiss() {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(520, t);
-    osc.frequency.exponentialRampToValueAtTime(1040, t + 0.15);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    osc.connect(g);
-    g.connect(this.sfxGain!);
-    osc.start(t);
-    osc.stop(t + 0.2);
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedFoley('ice', 0.72, 0, this.ctx.currentTime);
   }
 
   playGoldenRush() {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const chord = [523.25, 659.25, 783.99, 1046.5];
-    chord.forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, t + i * 0.055);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.001, t + i * 0.055);
-      g.gain.linearRampToValueAtTime(0.14, t + i * 0.055 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.055 + 0.58);
-      osc.connect(g);
-      g.connect(this.sfxGain!);
-      osc.start(t + i * 0.055);
-      osc.stop(t + i * 0.055 + 0.62);
-    });
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedFoley('chrome', 1.08, 0, this.ctx.currentTime);
   }
 
   playCrash() {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    this.subThump(ctx, this.sfxGain!, t, 145, 36, 0.3, 0.36);
-    this.burstNoise(ctx, this.sfxGain!, t, 'pink', 'lowpass', 620, 140, 0.7, 0.004, 0.26, 0.28);
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedFoley('clay', 1.25, 0, this.ctx.currentTime);
   }
 
   playDiscovery() {
-    if (!this.canPlay()) return;
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    [587.33, 880, 1174.66, 1567.98].forEach((f, i) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, t + i * 0.06);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.001, t + i * 0.06);
-      g.gain.linearRampToValueAtTime(0.13, t + i * 0.06 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.45);
-      osc.connect(g);
-      g.connect(this.sfxGain!);
-      osc.start(t + i * 0.06);
-      osc.stop(t + i * 0.06 + 0.48);
-    });
+    if (!this.canPlay() || !this.ctx) return;
+    this.playRecordedFoley('crystal', 1.12, 0, this.ctx.currentTime);
   }
 
   dispose() {
