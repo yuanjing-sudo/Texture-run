@@ -1587,7 +1587,7 @@ export class GameEngine {
       for (let j = 0; j < ch.tokens.length; j++) {
         const t = ch.tokens[j];
         if (t.collected) continue;
-        const dx = Math.abs(this.world.getTrackLocalX(t.x, t.z) - this.playerX);
+        const dx = Math.abs(t.x - (this.playerX + this.world.getTrackOffset(PLAYER_Z)));
         const dz = Math.abs(t.z - PLAYER_Z);
         const dy = Math.abs(t.y - (this.playerY + 0.9));
         if (dx < 0.98 && dz < 0.95 && dy < 1.35) {
@@ -1606,7 +1606,7 @@ export class GameEngine {
         const o = ch.obstacles[j];
         if (o.triggered) continue;
         const dz = Math.abs(o.z - PLAYER_Z);
-        const dx = Math.abs(this.world.getTrackLocalX(o.x, o.z) - this.playerX);
+        const dx = Math.abs(o.x - (this.playerX + this.world.getTrackOffset(PLAYER_Z)));
 
         if (dz < o.halfD + 0.4 && dx < o.halfW + pHalfW) {
           if (o.kind === 'rope_swing') {
