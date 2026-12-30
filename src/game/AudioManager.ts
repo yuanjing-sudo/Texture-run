@@ -159,6 +159,7 @@ export class AudioManager {
       this.createNoiseBuffers();
       void this.loadFoleySamples();
       if (this.desiredAmbientFile) void this.loadAmbientFile(this.desiredAmbientFile);
+      if (this.desiredAmbientSecondaryFile) void this.loadAmbientFile(this.desiredAmbientSecondaryFile);
       void this.loadUiAudioLibrary();
       this.applySettings();
     }
