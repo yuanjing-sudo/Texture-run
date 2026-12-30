@@ -17,7 +17,8 @@ export type ObstacleKind =
   | 'crystal_spinner'
   | 'falling_mallow'
   | 'slime_puddle'
-  | 'bounce_pad';
+  | 'bounce_pad'
+  | 'rope_swing';
 
 export interface ActiveObstacle {
   id: number;
@@ -37,6 +38,7 @@ export interface ActiveObstacle {
   nearMissAwarded: boolean;
   destructible: boolean;
   warnRing?: THREE.Mesh;
+  swingPivot?: THREE.Group;
 }
 
 export interface ActiveToken {
@@ -482,6 +484,19 @@ export class WorldGenerator {
 
     // Roll a fair pattern
     const patternRoll = Math.random();
+    if (patternRoll < 0.14) {
+      // Jungle-gym sequence: rope catch followed by a staggered lane weave.
+      this.spawnObstacle(chunk, 'rope_swing', lanes[0], chunk.zCenter + 4.5, theme);
+      this.spawnObstacle(chunk, 'foam_mover', lanes[1], chunk.zCenter - 3.5, theme);
+      this.spawnObstacle(chunk, 'crystal_spinner', lanes[2], chunk.zCenter - 11.5, theme);
+      for (let k = 0; k < 6; k++) {
+        const t = k / 5;
+        const lane = lanes[k % 3];
+        this.spawnToken(chunk, lane * LANE_WIDTH, 1.25 + Math.sin(t * Math.PI) * 1.35, chunk.zCenter + 6 - k * 3.5);
+      }
+      return;
+    }
+
     if (patternRoll < 0.3) {
       // Joyful marshmallow bounce pad leading into a high arc of tokens!
       const padLane = lanes[0];
@@ -526,6 +541,7 @@ export class WorldGenerator {
     let moveSpeed = 0;
     let destructible = false;
     let warnRing: THREE.Mesh | undefined;
+    let swingPivot: THREE.Group | undefined;
 
     if (kind === 'jelly_cube') {
       const mat = new THREE.MeshPhysicalMaterial({
@@ -630,6 +646,35 @@ export class WorldGenerator {
       halfW = 0.78;
       height = 1.35;
       halfD = 0.78;
+    } else if (kind === 'rope_swing') {
+      // Soft jungle-gym frame with a suspended, animated grip rope.
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.82 });
+      const ropeMat = new THREE.MeshStandardMaterial({ color: 0xf4d7a1, roughness: 0.92 });
+      const gripMat = new THREE.MeshPhysicalMaterial({
+        color: theme.accentColor, roughness: 0.24, clearcoat: 0.9,
+        emissive: theme.accentColor, emissiveIntensity: 0.16,
+      });
+      const postGeo = new THREE.CylinderGeometry(0.14, 0.2, 5.6, 10);
+      const leftPost = new THREE.Mesh(postGeo, frameMat);
+      leftPost.position.set(-1.55, 2.8, 0);
+      const rightPost = new THREE.Mesh(postGeo, frameMat);
+      rightPost.position.set(1.55, 2.8, 0);
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.35, 12), frameMat);
+      crossbar.rotation.z = Math.PI / 2;
+      crossbar.position.y = 5.45;
+      swingPivot = new THREE.Group();
+      swingPivot.position.set(0, 5.35, 0);
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 3.15, 8), ropeMat);
+      rope.position.y = -1.58;
+      const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.58, 5, 10), gripMat);
+      grip.rotation.z = Math.PI / 2;
+      grip.position.y = -3.2;
+      grip.castShadow = true;
+      swingPivot.add(rope, grip);
+      g.add(leftPost, rightPost, crossbar, swingPivot);
+      halfW = 1.35;
+      height = 0.2;
+      halfD = 0.62;
     } else if (kind === 'slime_puddle') {
       destructible = true;
       const pMat = new THREE.MeshPhysicalMaterial({
@@ -681,6 +726,7 @@ export class WorldGenerator {
       nearMissAwarded: false,
       destructible,
       warnRing,
+      swingPivot,
     });
   }
 
@@ -728,6 +774,9 @@ export class WorldGenerator {
           const offset = Math.sin(o.phase) * o.moveAmp;
           o.x = THREE.MathUtils.clamp(o.lane * LANE_WIDTH + offset, -LANE_WIDTH - 0.15, LANE_WIDTH + 0.15);
           o.mesh.position.x = o.x;
+        } else if (o.kind === 'rope_swing' && o.swingPivot) {
+          o.swingPivot.rotation.z = Math.sin(timeSec * 2.45 + o.phase) * 0.3;
+          o.swingPivot.rotation.x = Math.cos(timeSec * 1.7 + o.phase) * 0.08;
         } else if (o.kind === 'crystal_spinner') {
           o.mesh.children[1].rotation.y += dt * 3.4;
           o.mesh.children[2].rotation.y += dt * 3.4;

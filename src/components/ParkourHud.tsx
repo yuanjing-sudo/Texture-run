@@ -4,8 +4,6 @@ import {
   ArrowRight,
   ArrowUp,
   CheckCircle2,
-  Home,
-  RotateCcw,
   ShieldCheck,
 } from 'lucide-react';
 import { MATERIALS } from '../game/MaterialRegistry';
@@ -13,9 +11,6 @@ import type { ParkourHudState } from '../game/ParkourTypes';
 
 interface ParkourHudProps {
   parkour: ParkourHudState;
-  onRetry: () => void;
-  onAbandonToMenu: () => void;
-  onToggleAutoRetry: (enabled: boolean) => void;
   onMobileMove: (dir: -1 | 1) => void;
   onMobileJump: () => void;
   onMobileJumpRelease: () => void;
@@ -23,9 +18,6 @@ interface ParkourHudProps {
 
 export function ParkourHud({
   parkour,
-  onRetry,
-  onAbandonToMenu,
-  onToggleAutoRetry,
   onMobileMove,
   onMobileJump,
   onMobileJumpRelease,
@@ -35,7 +27,7 @@ export function ParkourHud({
   return (
     <>
       {/* TOP-CENTER PARKOUR PROGRESS & BIOME INDICATOR */}
-      {(parkour.active || parkour.approaching) && !parkour.failed && (
+      {(parkour.active || parkour.approaching) && (
         <div className="pointer-events-none fixed left-1/2 top-3 sm:top-4 z-15 -translate-x-1/2 flex flex-col items-center gap-1">
           <div className="flex items-center gap-2 rounded-xl bg-slate-950/86 px-3.5 py-1.5 border border-cyan-300/28 text-white shadow-lg">
             <span className="font-display text-[11px] sm:text-xs font-extrabold tracking-wide text-cyan-300 uppercase">
@@ -110,57 +102,6 @@ export function ParkourHud({
                 +{parkour.clearedBonusScore} pts · +{parkour.clearedBonusTokens} tokens
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* CHASM FAILED — INSTANT CHECKPOINT RETRY OVERLAY (NEVER WIPES FULL RUN!) */}
-      {parkour.failed && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/65 p-4">
-          <div className="modal-enter w-full max-w-xs rounded-2xl bg-slate-900 border border-cyan-300/25 p-6 text-center text-white shadow-2xl">
-            <div className="font-display text-2xl font-extrabold text-rose-400 tracking-wide">
-              Chasm Failed
-            </div>
-            <p className="mt-1 text-xs text-slate-300">
-              {parkour.variationLabel} · {parkour.biomeName}
-            </p>
-            <div className="mt-3 flex items-center justify-center gap-3 text-[11px] font-mono-num text-slate-300">
-              <span>Chasm #{parkour.chasmIndex}</span>
-              <span>·</span>
-              <span>Tier {parkour.difficulty}</span>
-              <span>·</span>
-              <span className="text-cyan-300">Retry {parkour.retryCount}</span>
-            </div>
-
-            <button
-              onClick={onRetry}
-              className="btn-tactile mt-5 w-full flex items-center justify-center gap-2 rounded-xl bg-cyan-400 py-3.5 font-display text-base font-extrabold text-slate-950 shadow-[0_4px_0_rgba(8,145,178,0.6)] cursor-pointer"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>Retry</span>
-            </button>
-
-            <label className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={parkour.autoRetry}
-                onChange={(e) => onToggleAutoRetry(e.target.checked)}
-                className="h-3.5 w-3.5 accent-cyan-400 cursor-pointer"
-              />
-              <span>Auto-retry after fall</span>
-            </label>
-
-            <button
-              onClick={onAbandonToMenu}
-              className="btn-tactile mt-3 w-full flex items-center justify-center gap-1.5 rounded-xl bg-white/8 py-2 text-xs font-semibold text-slate-300 cursor-pointer"
-            >
-              <Home className="h-3.5 w-3.5" />
-              <span>Main Menu</span>
-            </button>
-
-            <p className="mt-3 text-[10px] text-slate-500">
-              Press Space / R for instant retry · Unlimited attempts
-            </p>
           </div>
         </div>
       )}

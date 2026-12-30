@@ -316,7 +316,8 @@ export class PlayerModel {
     isSliding: boolean,
     goldenRush: boolean,
     onFootstep?: (ev: FootstepEvent) => void,
-    groundY: number | null = 0
+    groundY: number | null = 0,
+    isRopeSwinging = false
   ) {
     this.root.position.set(playerX, 0, playerZ);
     this.bodyPivot.position.y = playerY;
@@ -354,7 +355,15 @@ export class PlayerModel {
 
     // Advance running stride cycle synced to forward speed
     const cadence = THREE.MathUtils.clamp(speed * 0.72, 7.5, 16.5);
-    if (isGrounded && !isSliding) {
+    if (isRopeSwinging) {
+      this.armLeft.rotation.x = THREE.MathUtils.damp(this.armLeft.rotation.x, -2.65, 18, dt);
+      this.armRight.rotation.x = THREE.MathUtils.damp(this.armRight.rotation.x, -2.65, 18, dt);
+      this.armLeft.rotation.z = THREE.MathUtils.damp(this.armLeft.rotation.z, 0.28, 16, dt);
+      this.armRight.rotation.z = THREE.MathUtils.damp(this.armRight.rotation.z, -0.28, 16, dt);
+      this.legLeft.rotation.x = THREE.MathUtils.damp(this.legLeft.rotation.x, 0.9, 14, dt);
+      this.legRight.rotation.x = THREE.MathUtils.damp(this.legRight.rotation.x, -0.7, 14, dt);
+      this.bodyPivot.rotation.x = THREE.MathUtils.damp(this.bodyPivot.rotation.x, -0.38, 12, dt);
+    } else if (isGrounded && !isSliding) {
       this.runPhase += dt * cadence;
       const s = Math.sin(this.runPhase);
 

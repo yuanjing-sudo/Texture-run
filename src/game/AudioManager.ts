@@ -1049,6 +1049,64 @@ export class AudioManager {
     this.burstNoise(this.ctx, this.sfxGain, t + 0.012, 'brown', 'lowpass', 720, 180, 0.7, 0.025, 0.24, 0.11);
   }
 
+  playRopeStretch(intensity = 0.85) {
+    if (!this.canPlay() || !this.ctx || !this.sfxGain || !this.noiseBuffer) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    source.playbackRate.setValueAtTime(0.58, t);
+    source.playbackRate.exponentialRampToValueAtTime(1.32, t + 0.42);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 0.72;
+    filter.frequency.setValueAtTime(260, t);
+    filter.frequency.exponentialRampToValueAtTime(1250, t + 0.34);
+    filter.frequency.exponentialRampToValueAtTime(520, t + 0.72);
+    const gain = ctx.createGain();
+    const level = Math.min(0.72, Math.max(0.18, intensity)) * 0.42;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(level, t + 0.08);
+    gain.gain.setTargetAtTime(level * 0.68, t + 0.16, 0.11);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.78);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    source.start(t);
+    source.stop(t + 0.8);
+
+    const pluck = ctx.createOscillator();
+    const pluckGain = ctx.createGain();
+    pluck.type = 'triangle';
+    pluck.frequency.setValueAtTime(185, t + 0.28);
+    pluck.frequency.exponentialRampToValueAtTime(92, t + 0.62);
+    pluckGain.gain.setValueAtTime(0.0001, t + 0.28);
+    pluckGain.gain.linearRampToValueAtTime(level * 0.22, t + 0.31);
+    pluckGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    pluck.connect(pluckGain);
+    pluckGain.connect(this.sfxGain);
+    pluck.start(t + 0.28);
+    pluck.stop(t + 0.92);
+  }
+
+  playRopeRelease() {
+    if (!this.canPlay() || !this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    this.burstNoise(this.ctx, this.sfxGain, t, 'pink', 'lowpass', 1150, 360, 0.36, 0.018, 0.16, 0.08);
+    const tone = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    tone.type = 'sine';
+    tone.frequency.setValueAtTime(420, t);
+    tone.frequency.exponentialRampToValueAtTime(760, t + 0.16);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.12, t + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    tone.connect(gain);
+    gain.connect(this.sfxGain);
+    tone.start(t);
+    tone.stop(t + 0.3);
+  }
+
   playLaneSwitch() {
     if (!this.canPlay() || !this.ctx) return;
     this.playRecordedEvent('nearMiss', 0.3, 0, this.ctx.currentTime);
