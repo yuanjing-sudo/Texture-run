@@ -286,9 +286,6 @@ export function App() {
       {snapshot.mode === 'playing' && (
         <ParkourHud
           parkour={snapshot.parkour}
-          onRetry={() => engineRef.current?.retryChasm()}
-          onAbandonToMenu={() => engineRef.current?.returnToMenu()}
-          onToggleAutoRetry={(enabled) => engineRef.current?.setAutoRetry(enabled)}
           onMobileMove={(dir) => engineRef.current?.mobileMove(dir)}
           onMobileJump={() => engineRef.current?.mobileJump()}
           onMobileJumpRelease={() => engineRef.current?.mobileJumpRelease()}
