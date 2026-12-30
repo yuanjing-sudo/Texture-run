@@ -1677,7 +1677,7 @@ export class GameEngine {
     this.hemiLight.color.lerp(_targetColor.set(theme.hemiSky), k);
     this.hemiLight.groundColor.lerp(_targetColor2.set(theme.hemiGround), k);
     this.rimLight.color.lerp(_targetColor.set(theme.rimColor), k);
-    this.audio.setAmbientTone(theme.ambientToneHz);
+    this.audio.setAmbientScene(theme.id);
   }
 
   private applyCameraFollow(dt: number, strength: number) {
