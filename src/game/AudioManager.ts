@@ -197,11 +197,12 @@ export class AudioManager {
   }
 
   playUiCue(cue: 'click' | 'confirm' | 'back' | 'hover' = 'click') {
-    if (!this.canPlay()) return;
+    if (this.settings.muted) return;
     if (!this.uiAudioFiles.length) {
       this.pendingUiCue = cue;
       return;
     }
+    if (!this.canPlay()) return;
     const patterns: Record<typeof cue, RegExp> = {
       click: /click|tap|select|button/i,
       confirm: /confirm|success|accept|unlock|complete|start|check/i,
