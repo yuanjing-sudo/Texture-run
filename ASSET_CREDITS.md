@@ -53,11 +53,10 @@ Only positively curated environment, nature, terrain, architecture and decorativ
 
 ## Expanded recorded sound library
 
-Three official Kenney audio packs are fetched during CI and deployment:
+Two official Kenney UI audio packs are fetched during CI and deployment:
 
 | Pack | Source | License |
 |---|---|---|
-| Impact Sounds | https://kenney.nl/assets/impact-sounds | CC0 1.0 |
 | Interface Sounds | https://kenney.nl/assets/interface-sounds | CC0 1.0 |
 | UI Audio | https://kenney.nl/assets/ui-audio | CC0 1.0 |
 
