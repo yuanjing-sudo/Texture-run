@@ -55,7 +55,7 @@ function test(name: string, fn: () => void) {
 
 // 1. All 8 chasm variations and all 7 biomes generate cleanly & pass validation
 test('All 8 chasm variations and 7 biomes generate valid blueprints', () => {
-  assert.equal(ALL_VARIATIONS.length, 8);
+  assert.equal(ALL_VARIATIONS.length, 10);
   assert.equal(BIOME_ORDER.length, 7);
 
   for (let i = 0; i < ALL_VARIATIONS.length; i++) {
