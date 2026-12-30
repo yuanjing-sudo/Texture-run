@@ -77,6 +77,13 @@ test('All 8 chasm variations and 7 biomes generate valid blueprints', () => {
     assert.equal(bp.platforms[0].kind, 'entry');
     assert.equal(bp.platforms[bp.platforms.length - 1].kind, 'exit');
     assert.equal(validateChasmBlueprint(bp).valid, true);
+    if (variation === 'precision') {
+      assert.ok(bp.platforms.some((p) => p.kind === 'solid' && p.width < 3.2));
+    }
+    if (variation === 'gauntlet') {
+      assert.ok(bp.platforms.some((p) => p.kind === 'moving_x'));
+      assert.ok(bp.platforms.some((p) => p.kind === 'disappearing'));
+    }
   }
 });
 
@@ -526,6 +533,7 @@ test('Endless director cycles biomes, avoids adjacent variation repeats, and res
   for (let i = 1; i < plans.length; i++) {
     assert.notEqual(plans[i].variation, plans[i - 1].variation);
   }
+  assert.ok(plans.every((p) => p.nextGap >= 62 && p.nextGap <= 116));
   for (let cycle = 0; cycle < 2; cycle++) {
     const cycleBiomes = plans.slice(cycle * 7, cycle * 7 + 7).map((p) => p.biomeId);
     assert.equal(new Set(cycleBiomes).size, 7);
