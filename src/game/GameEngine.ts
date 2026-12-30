@@ -1149,10 +1149,11 @@ export class GameEngine {
           this.footsteps.triggerStep(ch.surface, ev.worldX, ev.worldZ, ev.isLeft, 0.95, false);
         }
       });
+      this.player.root.rotation.y = this.world.getTrackHeading(PLAYER_Z);
       this.particles.update(dt, menuSpeed * dt);
 
       // Scenic 3/4 hero angle leaving clean upper-left negative space for the title lockup
-      const camX = THREE.MathUtils.damp(this.camera.position.x, this.world.getTrackOffset(PLAYER_Z) + this.playerX * 0.35 + 3.8, 3, dt);
+      const camX = THREE.MathUtils.damp(this.camera.position.x, this.world.getTrackOffset(9.2) + this.playerX * 0.35 + 3.8, 3, dt);
       const camY = THREE.MathUtils.damp(this.camera.position.y, 4.4 + Math.sin(this.menuTime * 0.5) * 0.3, 3, dt);
       this.camera.position.set(camX, camY, 9.2);
       this.camera.lookAt(this.world.getTrackOffset(-5.5) + this.playerX * 0.25 - 1.2, 1.35, -5.5);
@@ -1543,6 +1544,7 @@ export class GameEngine {
       this.activeGroundY,
       this.ropeSwingTimer > 0
     );
+    this.player.root.rotation.y = this.world.getTrackHeading(PLAYER_Z);
 
     // Unlocked cosmetic trail particles
     const trail = TRAILS.find((t) => t.id === this.progression.data.selectedTrail);
@@ -1718,7 +1720,7 @@ export class GameEngine {
       this.camera.updateProjectionMatrix();
     }
 
-    const desiredX = (this.playerX + this.world.getTrackOffset(PLAYER_Z)) * 0.62 * strength;
+    const desiredX = this.world.getTrackOffset(10.6) + this.playerX * 0.62 * strength;
     const desiredY = 5.6 + this.playerY * 0.35;
     const desiredZ = 10.6;
 
