@@ -32,12 +32,12 @@ The asset preparation script resolves the current downloadable URLs through the 
 
 ## Recorded game Foley
 
-All 20 playable surfaces are assigned recorded samples rather than generated footstep synthesis:
+All 20 playable surfaces use a recorded Foley take as the sound anchor, with a restrained procedural layer adding material-specific texture (grain, squish, fabric brush, glassy resonance, liquid wobble and similar non-verbal tactile detail). The procedural accents are not counted as recorded assets.
 
-- **Kenney Impact Sounds** — CC0 1.0; recorded material footsteps and impacts, downloaded at build time from the official pack. The build selects only the samples used by the game. Source: https://kenney.nl/assets/impact-sounds
-- **CC0 Sounds / 40 CC0 Water Splash & Slime SFX** — CC0 sample files used for liquid surfaces. Source: https://cc0-sounds.exi.software/sounds/40-cc0-water-splash-slime-sfx
+- **Kenney Impact Sounds** — CC0 1.0; the build extracts a whitelist of non-combat footsteps and generic material impacts from the official archive. It validates the embedded original `License.txt`, OGG signatures and minimum file sizes, then writes a per-file manifest. The whitelist avoids bundling unrelated archive content. Source: https://kenney.nl/assets/impact-sounds
+- **CC0 Sounds / 40 CC0 Water Splash & Slime SFX** — CC0 sample files used for slime, jelly, honey, lava and water-like surfaces. Source: https://cc0-sounds.exi.software/sounds/40-cc0-water-splash-slime-sfx
 
-The runtime loads the selected files as local assets. If a file fails to load, that surface is silent rather than falling back to synthesized footsteps. The audio mapping intentionally uses the closest available recorded Foley category for fantasy surfaces; those mappings are documented in `src/game/AudioManager.ts`.
+The game also has distinct event pools for jumps, landings, slides, pickups, near-misses, power-ups, crashes, discoveries and checkpoints. Random selection avoids immediately repeating the previous sample in the same cue family; gain envelopes, subtle playback-rate variation and stereo placement reduce mechanical repetition. Missing recordings fail silently without blocking gameplay. The runtime loads the selected files locally; no third-party audio is hotlinked.
 
 ## Curated 3D environment models
 
