@@ -24,32 +24,31 @@ export interface EndlessChasmPlan {
  */
 export class EndlessRunDirector {
   private runSeed = 1;
-  private lastBiome: ChasmBiomeId | null = null;
   private lastVariation: ChasmVariation | null = null;
+  private biomeCycleCache = new Map<number, ChasmBiomeId[]>();
 
   reset(seed = Date.now()) {
     this.runSeed = (seed >>> 0) || 1;
-    this.lastBiome = null;
     this.lastVariation = null;
+    this.biomeCycleCache.clear();
   }
 
   /** Restore the exact run seed and sequence context after a checkpoint reload. */
   restorePrevious(
     chasmSeed: number,
     chasmIndex: number,
-    biomeId: ChasmBiomeId,
     variation: ChasmVariation
   ) {
     this.runSeed = (chasmSeed - Math.imul(chasmIndex, 0x85ebca6b)) >>> 0 || 1;
-    this.lastBiome = biomeId;
     this.lastVariation = variation;
+    this.biomeCycleCache.clear();
   }
 
   createPlan(index: number, distance: number): EndlessChasmPlan {
     const safeIndex = Math.max(1, Math.floor(index));
     const rng = createRng((this.runSeed ^ Math.imul(safeIndex, 0x9e3779b1)) >>> 0);
     const difficulty = getDifficultyForChasm(safeIndex, distance);
-    const biomeId = this.chooseBiome(safeIndex, rng);
+    const biomeId = this.chooseBiome(safeIndex);
     const variation = this.chooseVariation(safeIndex, difficulty, rng);
     const seed = (this.runSeed + Math.imul(safeIndex, 0x85ebca6b)) >>> 0;
 
@@ -57,17 +56,29 @@ export class EndlessRunDirector {
     // section after every crossing. This is distance in the game's world metric.
     const tightening = Math.min(24, Math.max(0, safeIndex - 3) * 1.05);
     const nextGap = Math.round(THREE_WAY_MIN_GAP + rng() * 28 - tightening);
-    this.lastBiome = biomeId;
     this.lastVariation = variation;
 
     return { index: safeIndex, seed, biomeId, variation, difficulty, nextGap: Math.max(62, nextGap) };
   }
 
-  private chooseBiome(index: number, rng: () => number): ChasmBiomeId {
+  private chooseBiome(index: number): ChasmBiomeId {
     const cycle = Math.floor((index - 1) / BIOME_ORDER.length);
     const slot = (index - 1) % BIOME_ORDER.length;
+    return this.getBiomeCycle(cycle)[slot] ?? BIOME_ORDER[0];
+  }
+
+  /**
+   * Cache each deterministic seven-biome permutation. The boundary adjustment
+   * is applied to the whole cached cycle, not just its first lookup, so every
+   * biome appears exactly once and adjacent cycles cannot repeat at the seam.
+   */
+  private getBiomeCycle(cycle: number): ChasmBiomeId[] {
+    const cached = this.biomeCycleCache.get(cycle);
+    if (cached) return cached;
     if (cycle === 0) {
-      return BIOME_ORDER[slot];
+      const initial = [...BIOME_ORDER];
+      this.biomeCycleCache.set(0, initial);
+      return initial;
     }
 
     const shuffled = [...BIOME_ORDER];
@@ -76,11 +87,12 @@ export class EndlessRunDirector {
       const j = Math.floor(cycleRng() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    // Prevent a cycle boundary from repeating the previous biome.
-    if (slot === 0 && shuffled[0] === this.lastBiome) {
+    const previousLast = this.getBiomeCycle(cycle - 1)[BIOME_ORDER.length - 1];
+    if (shuffled[0] === previousLast) {
       [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
     }
-    return shuffled[slot] ?? BIOME_ORDER[Math.floor(rng() * BIOME_ORDER.length)];
+    this.biomeCycleCache.set(cycle, shuffled);
+    return shuffled;
   }
 
   private chooseVariation(
