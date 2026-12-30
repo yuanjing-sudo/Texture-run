@@ -31,6 +31,7 @@ import {
 import { MATERIAL_ORDER } from '../MaterialRegistry';
 import { migrateSaveData, SAVE_SCHEMA_VERSION } from '../SaveManager';
 import type { ChasmBiomeId, ChasmBlueprint, ChasmPlatformBlueprint } from '../ParkourTypes';
+import { EndlessRunDirector } from '../EndlessRunDirector';
 
 function makeMemoryStorage(): StorageLike {
   const map = new Map<string, string>();
@@ -513,6 +514,32 @@ test('Endless chasm step count scales gradually beyond tier five', () => {
   });
   assert.ok(deep.platforms.length >= early.platforms.length + 3);
   assert.equal(validateChasmBlueprint(deep).valid, true);
+});
+
+// 16. Endless run director guarantees variety and deterministic checkpoint continuation.
+test('Endless director cycles biomes, avoids adjacent variation repeats, and resumes deterministically', () => {
+  const first = new EndlessRunDirector();
+  first.reset(0x1234abcd);
+  const plans = Array.from({ length: 18 }, (_, i) => first.createPlan(i + 1, i * 95));
+
+  assert.deepEqual(plans.slice(0, 7).map((p) => p.biomeId), BIOME_ORDER);
+  for (let i = 1; i < plans.length; i++) {
+    assert.notEqual(plans[i].variation, plans[i - 1].variation);
+  }
+  for (let cycle = 0; cycle < 2; cycle++) {
+    const cycleBiomes = plans.slice(cycle * 7, cycle * 7 + 7).map((p) => p.biomeId);
+    assert.equal(new Set(cycleBiomes).size, 7);
+  }
+
+  const replay = new EndlessRunDirector();
+  replay.reset(0x1234abcd);
+  const replayed = Array.from({ length: 18 }, (_, i) => replay.createPlan(i + 1, i * 95));
+  assert.deepEqual(replayed, plans);
+
+  const resumed = new EndlessRunDirector();
+  const checkpoint = plans[11];
+  resumed.restorePrevious(checkpoint.seed, checkpoint.index, checkpoint.biomeId, checkpoint.variation);
+  assert.deepEqual(resumed.createPlan(13, 12 * 95), plans[12]);
 });
 
 console.log(`\nALL ${passed} PARKOUR TESTS PASSED`);
