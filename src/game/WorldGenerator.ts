@@ -15,7 +15,6 @@ export type ObstacleKind =
   | 'foam_mover'
   | 'bubble_wall'
   | 'crystal_spinner'
-  | 'overhead_bar'
   | 'falling_mallow'
   | 'slime_puddle'
   | 'bounce_pad';
@@ -483,14 +482,6 @@ export class WorldGenerator {
 
     // Roll a fair pattern
     const patternRoll = Math.random();
-    if (patternRoll < 0.16 && seq > 3) {
-      // Full-track destructible Bubble Wall across one lane + token reward OR overhead bar
-      const barLane = lanes[0];
-      this.spawnObstacle(chunk, 'overhead_bar', 0, zPos, theme);
-      this.spawnTokenLine(chunk, barLane, -5, 5, 0.72);
-      return;
-    }
-
     if (patternRoll < 0.3) {
       // Joyful marshmallow bounce pad leading into a high arc of tokens!
       const padLane = lanes[0];
@@ -622,29 +613,6 @@ export class WorldGenerator {
       halfW = 0.92;
       height = 1.25;
       halfD = 0.45;
-    } else if (kind === 'overhead_bar') {
-      // Clear slide-under arch spanning the whole track!
-      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.25 });
-      const barMat = new THREE.MeshPhysicalMaterial({
-        color: theme.accentColor,
-        roughness: 0.22,
-        clearcoat: 0.85,
-        emissive: theme.accentColor,
-        emissiveIntensity: 0.2,
-      });
-      const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 3.2, 10), pillarMat);
-      pL.position.set(-TRACK_WIDTH * 0.5 + 0.15, 1.6, 0);
-      const pR = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 3.2, 10), pillarMat);
-      pR.position.set(TRACK_WIDTH * 0.5 - 0.15, 1.6, 0);
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(TRACK_WIDTH, 1.35, 0.85), barMat);
-      beam.position.set(0, 2.05, 0); // bottom at y = 1.375 -> clean slide clearance!
-      beam.castShadow = true;
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(TRACK_WIDTH + 0.04, 0.24, 0.9), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
-      stripe.position.set(0, 1.52, 0);
-      g.add(pL, pR, beam, stripe);
-      halfW = TRACK_WIDTH * 0.48;
-      height = 3.2;
-      halfD = 0.45;
     } else if (kind === 'falling_mallow') {
       // Telegraphed ground warning ring + marshmallow hovering high until player approaches!
       const mMat = new THREE.MeshPhysicalMaterial({ color: 0xfff5f8, roughness: 0.82, sheen: 0.9, sheenColor: new THREE.Color('#ffadd2') });
@@ -691,7 +659,7 @@ export class WorldGenerator {
       halfD = 1.05;
     }
 
-    const posX = kind === 'overhead_bar' ? 0 : x;
+    const posX = x;
     g.position.set(posX, 0, worldZ);
     this.group.add(g);
 
