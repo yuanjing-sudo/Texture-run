@@ -82,7 +82,7 @@ export class ParkourController {
   public checkpointPassed = false;
   public cleared = false;
   public failed = false;
-  public autoRetry = false;
+  public autoRetry = true;
   public retryCount = 0;
   public platformWarning = false;
   public currentMaterial: MaterialId = 'sand';
@@ -154,6 +154,7 @@ export class ParkourController {
     this.checkpointPassed = false;
     this.cleared = false;
     this.failed = false;
+    this.autoRetry = true;
     this.retryCount = 0;
     this.platformWarning = false;
     this.clearedBannerTimer = 0;
