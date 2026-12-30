@@ -145,6 +145,8 @@ export class ParkourController {
 
   public resetForNewRun(seed?: number) {
     this.clearActiveChasm(false);
+    // A deliberate new run must not inherit a stale checkpoint from an older run.
+    this.checkpoints.clear();
     this.runDirector.reset(seed);
     this.chasmCounter = 0;
     this.nextChasmGap = 88;
