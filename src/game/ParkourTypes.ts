@@ -8,7 +8,9 @@ export type ChasmVariation =
   | 'moving'
   | 'disappearing'
   | 'material_challenge'
-  | 'multi_stage';
+  | 'multi_stage'
+  | 'precision'
+  | 'gauntlet';
 
 export type ChasmBiomeId =
   | 'celestial_abyss'
@@ -200,6 +202,8 @@ export const CHASM_VARIATION_LABELS: Record<ChasmVariation, string> = {
   disappearing: 'Crumble Span',
   material_challenge: 'Texture Gauntlet',
   multi_stage: 'Grand Traverse',
+  precision: 'Precision Steps',
+  gauntlet: 'Hazard Gauntlet',
 };
 
 export const INITIAL_PARKOUR_HUD: ParkourHudState = {
