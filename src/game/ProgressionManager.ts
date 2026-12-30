@@ -46,6 +46,20 @@ export class ProgressionManager {
     this.data.totalGoldenRushes += 1;
   }
 
+  recordChasmCleared(difficulty: number) {
+    this.data.totalChasmsCleared = (this.data.totalChasmsCleared ?? 0) + 1;
+    this.data.highestChasmDifficulty = Math.max(
+      this.data.highestChasmDifficulty ?? 0,
+      difficulty
+    );
+    this.emit();
+  }
+
+  recordChasmRetry() {
+    this.data.totalChasmRetries = (this.data.totalChasmRetries ?? 0) + 1;
+    this.emit();
+  }
+
   discoverLabCombo(comboId: string): boolean {
     if (this.data.discoveredCombos.includes(comboId)) return false;
     this.data.discoveredCombos.push(comboId);

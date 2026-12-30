@@ -70,6 +70,7 @@ export class WorldGenerator {
   private currentThemeIndex = 0;
   private chunksInTheme = 0;
   private isMenuShowcase = false;
+  private chasmGap: { minWorldZ: number; maxWorldZ: number } | null = null;
 
   // Shared geometries & materials for crisp performance
   private railGeo: THREE.BoxGeometry;
@@ -175,14 +176,57 @@ export class WorldGenerator {
     return this.chunks[0] ?? null;
   }
 
+  public setChasmGap(minWorldZ: number, maxWorldZ: number) {
+    this.chasmGap = { minWorldZ, maxWorldZ };
+    this.applyChasmVisibility();
+  }
+
+  public clearChasmGap() {
+    if (!this.chasmGap) return;
+    this.chasmGap = null;
+    for (let i = 0; i < this.chunks.length; i++) {
+      const c = this.chunks[i];
+      c.surface.group.visible = true;
+      for (const o of c.obstacles) o.mesh.visible = !o.triggered;
+      for (const t of c.tokens) t.mesh.visible = !t.collected;
+    }
+  }
+
+  private applyChasmVisibility() {
+    if (!this.chasmGap) return;
+    const { minWorldZ, maxWorldZ } = this.chasmGap;
+    for (let i = 0; i < this.chunks.length; i++) {
+      const c = this.chunks[i];
+      const cMin = c.zCenter - CHUNK_LENGTH * 0.5;
+      const cMax = c.zCenter + CHUNK_LENGTH * 0.5;
+      // Hide chunk if its span overlaps deeply into the chasm opening (leaving generous entry/exit approach edges)
+      const overlaps = cMax > minWorldZ + 2.5 && cMin < maxWorldZ - 2.5;
+      c.surface.group.visible = !overlaps;
+      for (const o of c.obstacles) {
+        if (overlaps || (o.z > minWorldZ - 4 && o.z < maxWorldZ + 4)) {
+          o.mesh.visible = false;
+          o.triggered = true;
+        }
+      }
+      for (const t of c.tokens) {
+        if (overlaps || (t.z > minWorldZ - 2 && t.z < maxWorldZ + 2)) {
+          t.mesh.visible = false;
+          t.collected = true;
+        }
+      }
+    }
+  }
+
   public reset(menuShowcase = false) {
     this.isMenuShowcase = menuShowcase;
     this.currentThemeIndex = 0;
     this.chunksInTheme = 0;
     this.chunkCursor = 0;
+    this.chasmGap = null;
 
     for (let i = 0; i < this.chunks.length; i++) {
       const c = this.chunks[i];
+      c.surface.group.visible = true;
       const zCenter = 10 - i * CHUNK_LENGTH;
       this.configureChunk(c, zCenter, i, i < 2 || menuShowcase);
     }
@@ -737,6 +781,10 @@ export class WorldGenerator {
         this.configureChunk(c, nextZ, this.chunkCursor + CHUNK_COUNT, this.isMenuShowcase);
         scrolledChunk = true;
       }
+    }
+
+    if (this.chasmGap) {
+      this.applyChasmVisibility();
     }
 
     const activeTheme = this.getCurrentTheme(playerZ);

@@ -9,6 +9,14 @@ import {
   MATERIALS,
   TRAILS,
 } from './MaterialRegistry';
+import { ParkourController } from './ParkourController';
+import { CHASM_VARIATION_LABELS } from './ParkourTypes';
+import {
+  BASE_JUMP_VELOCITY,
+  findSupportingPlatform,
+  getMaterialPhysics,
+  resolvePlatformContact,
+} from './PlatformPhysics';
 import { ParticleManager } from './ParticleManager';
 import { PlayerModel } from './PlayerModel';
 import { ProceduralTextures } from './ProceduralTextures';
@@ -70,6 +78,7 @@ export class GameEngine {
   private world: WorldGenerator;
   private player: PlayerModel;
   private footsteps: FootstepInteractionManager;
+  private parkour: ParkourController;
 
   // Texture Laboratory stage
   private labGroup = new THREE.Group();
@@ -132,6 +141,14 @@ export class GameEngine {
   private airTime = 0;
   private trailTimer = 0;
   private slideParticleTimer = 0;
+
+  // Parkour & checkpoint runtime state
+  private activePlatformId: string | null = null;
+  private activeGroundY: number | null = 0;
+  private chasmFailCooldown = 0;
+  private jumpHeld = false;
+  private lastChasmMat: MaterialId = 'sand';
+  private checkpointEntryState = { score: 0, distance: 0, tokens: 0, combo: 0 };
 
   // Juice / Camera
   private camShake = 0;
@@ -276,6 +293,7 @@ export class GameEngine {
     this.player = new PlayerModel(this.textures);
     this.scene.add(this.player.root);
     this.footsteps = new FootstepInteractionManager(this.audio, this.particles, this.progression);
+    this.parkour = new ParkourController(this.scene, this.textures);
 
     // Build Texture Laboratory Pedestal Scene
     this.labSurface = new DeformableSurface(8.6, 8.6, 26, 26, 'slime', this.textures, 2, 2);
@@ -327,6 +345,7 @@ export class GameEngine {
   private bindEvents() {
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown, { passive: false });
+    window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
 
     const canvas = this.renderer.domElement;
@@ -381,12 +400,27 @@ export class GameEngine {
       return;
     }
 
+    if (this.parkour.failed) {
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyR') {
+        this.retryChasm();
+      }
+      return;
+    }
+
     // Active runner input
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.shiftLane(-1);
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') this.shiftLane(1);
-    else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') this.requestJump();
-    else if (e.code === 'ArrowDown' || e.code === 'KeyS') this.requestSlide();
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+      this.jumpHeld = true;
+      this.requestJump();
+    } else if (e.code === 'ArrowDown' || e.code === 'KeyS') this.requestSlide();
     else if (e.code === 'Escape' || e.code === 'KeyP') this.pauseGame();
+  };
+
+  private handleKeyUp = (e: KeyboardEvent) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+      this.mobileJumpRelease();
+    }
   };
 
   private handleTouchStart = (e: TouchEvent) => {
@@ -519,6 +553,7 @@ export class GameEngine {
     this.labGroup.visible = false;
 
     this.world.reset(false);
+    this.parkour.resetForNewRun();
     this.particles.clearTransient();
 
     this.speed = BASE_SPEED;
@@ -530,6 +565,7 @@ export class GameEngine {
     this.comboTimer = 0;
     this.textureStreak = 0;
     this.lastMaterial = 'sand';
+    this.lastChasmMat = 'sand';
     this.texturesEncounteredRun = new Set(['sand']);
     this.bubblesPoppedRun = 0;
     this.nearMissesRun = 0;
@@ -551,12 +587,141 @@ export class GameEngine {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.slideBufferTimer = 0;
+    this.activePlatformId = null;
+    this.activeGroundY = 0;
+    this.chasmFailCooldown = 0;
+    this.jumpHeld = false;
     this.runTime = 0;
     this.hitstopTimer = 0;
     this.camShake = 0;
+    this.checkpointEntryState = { score: 0, distance: 0, tokens: 0, combo: 0 };
 
-    this.pushToast('Feel every step!', 'Sand · Bubbles · Slime', '#fde047');
+    this.pushToast('Feel every step!', 'Sand · Bubbles · Chasms', '#fde047');
     this.emitSnapshot();
+  }
+
+  public retryChasm() {
+    if (!this.parkour.hasActiveChasm()) return;
+    this.audio.unlock();
+    this.parkour.resetToCheckpoint(PLAYER_Z);
+    this.progression.recordChasmRetry();
+    this.particles.clearTransient();
+
+    // Restore player smoothly onto entry platform center at full stability
+    this.score = this.checkpointEntryState.score;
+    this.distance = this.checkpointEntryState.distance;
+    this.tokensRun = this.checkpointEntryState.tokens;
+    this.combo = this.checkpointEntryState.combo;
+
+    this.targetLane = 0;
+    this.playerX = 0;
+    this.playerY = 0;
+    this.playerVy = 0;
+    this.lateralVel = 0;
+    this.isGrounded = true;
+    this.isSliding = false;
+    this.slideTimer = 0;
+    this.coyoteTimer = 0.12;
+    this.jumpBufferTimer = 0;
+    this.slideBufferTimer = 0;
+    this.activePlatformId = 'entry';
+    this.activeGroundY = 0;
+    this.chasmFailCooldown = 0;
+    this.hitstopTimer = 0;
+    this.camShake = 0.14;
+    this.mode = 'playing';
+
+    const span = this.parkour.getSpanRange();
+    if (span) this.world.setChasmGap(span.minWorldZ, span.maxWorldZ);
+
+    this.audio.playLaneSwitch();
+    this.pushToast('Checkpoint Restored', `Retry #${this.parkour.retryCount}`, '#22d3ee');
+    this.emitSnapshot();
+  }
+
+  public resumeSavedCheckpoint() {
+    const saved = this.parkour.checkpoints.getActive();
+    if (!saved) {
+      this.startGame();
+      return;
+    }
+    this.audio.unlock();
+    this.mode = 'playing';
+    this.world.group.visible = true;
+    this.player.root.visible = true;
+    this.labGroup.visible = false;
+    this.world.reset(false);
+    this.particles.clearTransient();
+
+    this.checkpointEntryState = {
+      score: saved.scoreAtEntry,
+      distance: saved.distanceAtEntry,
+      tokens: saved.tokensAtEntry,
+      combo: saved.comboAtEntry,
+    };
+    this.score = saved.scoreAtEntry;
+    this.distance = saved.distanceAtEntry;
+    this.tokensRun = saved.tokensAtEntry;
+    this.combo = saved.comboAtEntry;
+    this.speed = saved.entrySpeed;
+    this.runSummary = null;
+    this.toasts = [];
+
+    const bp = this.parkour.resumeFromCheckpoint(saved, PLAYER_Z);
+    const span = this.parkour.getSpanRange();
+    if (span) this.world.setChasmGap(span.minWorldZ, span.maxWorldZ);
+
+    this.targetLane = 0;
+    this.playerX = 0;
+    this.playerY = 0;
+    this.playerVy = 0;
+    this.lateralVel = 0;
+    this.isGrounded = true;
+    this.isSliding = false;
+    this.activePlatformId = 'entry';
+    this.activeGroundY = 0;
+    this.chasmFailCooldown = 0;
+
+    this.pushToast('Resumed Chasm!', CHASM_VARIATION_LABELS[bp.variation], '#22d3ee');
+    this.emitSnapshot();
+  }
+
+  public abandonCheckpoint() {
+    this.parkour.clearActiveChasm(true);
+    this.world.clearChasmGap();
+    this.returnToMenu();
+  }
+
+  public setAutoRetry(enabled: boolean) {
+    this.parkour.setAutoRetry(enabled);
+    this.emitSnapshot();
+  }
+
+  public mobileMove(dir: -1 | 1) {
+    this.audio.unlock();
+    if (this.mode === 'playing' && !this.parkour.failed) {
+      this.shiftLane(dir);
+    }
+  }
+
+  public mobileJump() {
+    this.audio.unlock();
+    if (this.parkour.failed) {
+      this.retryChasm();
+      return;
+    }
+    if (this.mode === 'playing') {
+      this.jumpHeld = true;
+      this.requestJump();
+    }
+  }
+
+  public mobileJumpRelease() {
+    this.jumpHeld = false;
+    // Crisp variable jump height: releasing early lightly cuts upward velocity
+    if (this.playerVy > 7.5 && this.mode === 'playing') {
+      this.playerVy *= 0.62;
+    }
   }
 
   public pauseGame() {
@@ -576,11 +741,14 @@ export class GameEngine {
     this.world.group.visible = true;
     this.player.root.visible = true;
     this.labGroup.visible = false;
+    this.parkour.clearActiveChasm(false);
     this.world.reset(true);
     this.particles.clearTransient();
     this.targetLane = 0;
     this.playerX = 0;
     this.playerY = 0;
+    this.activeGroundY = 0;
+    this.activePlatformId = null;
     this.isGrounded = true;
     this.isSliding = false;
     this.goldenRushActive = false;
@@ -710,19 +878,32 @@ export class GameEngine {
   }
 
   private executeJump(multiplier = 1.0) {
-    this.playerVy = JUMP_VELOCITY * multiplier;
+    const inChasm = this.parkour.isPlayerOverChasm(PLAYER_Z);
+    const matPhys = inChasm ? getMaterialPhysics(this.parkour.currentMaterial) : null;
+    const baseVel = inChasm ? BASE_JUMP_VELOCITY : JUMP_VELOCITY;
+    const boost = matPhys ? matPhys.jumpBoost : 1.0;
+
+    this.playerVy = baseVel * boost * multiplier;
     this.isGrounded = false;
     this.isSliding = false;
     this.slideTimer = 0;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.airTime = 0;
-    this.player.triggerSquash(1.26, 2.2);
+    this.player.triggerSquash(1.28, 2.4);
     this.audio.playJump();
 
-    const chunk = this.world.getChunkAtZ(PLAYER_Z);
-    if (chunk) {
-      this.footsteps.triggerStep(chunk.surface, this.playerX, PLAYER_Z, true, 0.9, false);
+    if (inChasm && this.activePlatformId) {
+      const plat = this.parkour.getPlatformById(this.activePlatformId);
+      if (plat) {
+        this.footsteps.triggerStep(plat.surface, this.playerX, PLAYER_Z, true, 0.95, false);
+      }
+      this.activePlatformId = null;
+    } else {
+      const chunk = this.world.getChunkAtZ(PLAYER_Z);
+      if (chunk) {
+        this.footsteps.triggerStep(chunk.surface, this.playerX, PLAYER_Z, true, 0.9, false);
+      }
     }
   }
 
@@ -828,6 +1009,8 @@ export class GameEngine {
       labActiveComboId: this.labActiveComboId,
       labLastImpact: this.labLastImpact,
       fps: Math.round(this.fpsSmooth),
+      parkour: this.parkour.getHudState(),
+      hasSavedCheckpoint: this.parkour.checkpoints.hasRecoverableCheckpoint(),
     });
   }
 
@@ -929,10 +1112,50 @@ export class GameEngine {
       return;
     }
 
-    // Active Playing Loop
+    // Active Playing Loop — handle waiting-for-retry pause on chasm fall cleanly
+    if (this.parkour.failed) {
+      this.camShake = Math.max(0, this.camShake - dt * 2.2);
+      this.particles.update(dt, 0);
+      this.applyCameraFollow(dt, 0.35);
+      if (this.parkour.autoRetry) {
+        this.chasmFailCooldown -= dt;
+        if (this.chasmFailCooldown <= 0) {
+          this.retryChasm();
+        }
+      }
+      this.snapshotTimer += dt;
+      if (this.snapshotTimer >= 0.1) {
+        this.snapshotTimer = 0;
+        this.emitSnapshot();
+      }
+      return;
+    }
+
+    // Spawn endless chasms continuously as distance grows
+    if (!this.parkour.hasActiveChasm() && this.distance >= this.parkour.nextChasmDistance) {
+      const bp = this.parkour.spawnNextChasm(this.distance, this.speed, -36);
+      const span = this.parkour.getSpanRange();
+      if (span) this.world.setChasmGap(span.minWorldZ, span.maxWorldZ);
+      this.checkpointEntryState = {
+        score: this.score,
+        distance: this.distance,
+        tokens: this.tokensRun,
+        combo: this.combo,
+      };
+      this.pushToast(CHASM_VARIATION_LABELS[bp.variation], `Tier ${bp.difficulty} Chasm Ahead`, '#22d3ee');
+    }
+
+    const inChasmNow = this.parkour.isPlayerOverChasm(PLAYER_Z);
+    const activeMatPhys = inChasmNow ? getMaterialPhysics(this.parkour.currentMaterial) : null;
+    const speedFactorMat = activeMatPhys ? activeMatPhys.speedMult : 1.0;
+
     this.runTime += dt;
-    this.speed = Math.min(MAX_SPEED, BASE_SPEED + this.runTime * 0.24 + (this.goldenRushActive ? 3.5 : 0));
-    const dz = this.speed * dt;
+    this.speed = Math.min(
+      MAX_SPEED,
+      (BASE_SPEED + this.runTime * 0.22 + (this.goldenRushActive ? 3.5 : 0))
+    );
+    const effectiveSpeed = Math.max(12.2, this.speed * speedFactorMat);
+    const dz = effectiveSpeed * dt;
     this.distance += dz * 0.65;
     this.score += dz * 0.85 * this.getMultiplier();
 
@@ -948,13 +1171,14 @@ export class GameEngine {
       }
     }
 
-    // Smooth responsive lane steering
+    // Responsive lane steering modulated by real surface friction (ice slides, clay grips!)
     const targetX = this.targetLane * LANE_WIDTH;
     const prevX = this.playerX;
-    this.playerX = THREE.MathUtils.damp(this.playerX, targetX, 18, dt);
+    const steerDamp = activeMatPhys ? activeMatPhys.lateralDamp : 18;
+    this.playerX = THREE.MathUtils.damp(this.playerX, targetX, steerDamp, dt);
     this.lateralVel = (this.playerX - prevX) / dt;
 
-    // Input buffering + coyote time
+    // Input buffering + generous coyote time for crisp parkour jumps
     if (this.jumpBufferTimer > 0) this.jumpBufferTimer -= dt;
     if (this.slideBufferTimer > 0) this.slideBufferTimer -= dt;
     if (this.coyoteTimer > 0) this.coyoteTimer -= dt;
@@ -966,41 +1190,190 @@ export class GameEngine {
       this.executeSlide();
     }
 
-    // Vertical physics
-    if (!this.isGrounded) {
-      this.airTime += dt;
-      this.playerVy -= GRAVITY * dt;
-      this.playerY += this.playerVy * dt;
-      if (this.playerY <= 0) {
-        this.playerY = 0;
-        const impactVel = Math.abs(this.playerVy);
-        this.playerVy = 0;
-        this.isGrounded = true;
-        this.coyoteTimer = 0.08;
+    // Advance active chasm sequence FIRST so platform poses are exact before swept collision
+    if (this.parkour.hasActiveChasm()) {
+      const chasmRes = this.parkour.update(dt, dz, this.playerX, this.playerY, PLAYER_Z, {
+        onTokenCollect: (bonus, wx, wy, wz) => {
+          this.tokensRun += bonus ? 3 : 1;
+          this.addComboPoints(bonus ? 75 : 25, true);
+          this.particles.emitTokenBurst(wx, wy, wz);
+          this.audio.playToken(this.combo + (bonus ? 2 : 0));
+          if (bonus) this.pushToast('Bonus Gem!', '+3 Tokens', '#38bdf8');
+        },
+        onCheckpointCross: (bp) => {
+          this.checkpointEntryState = {
+            score: this.score,
+            distance: this.distance,
+            tokens: this.tokensRun,
+            combo: this.combo,
+          };
+          this.parkour.checkpoints.capture({
+            chasmId: bp.chasmId,
+            chasmSeed: bp.seed,
+            chasmIndex: bp.chasmIndex,
+            variation: bp.variation,
+            biomeId: bp.biomeId,
+            difficulty: bp.difficulty,
+            entrySpeed: this.speed,
+            scoreAtEntry: Math.round(this.score),
+            distanceAtEntry: Math.round(this.distance),
+            tokensAtEntry: this.tokensRun,
+            comboAtEntry: this.combo,
+          });
+          this.audio.playDiscovery();
+          this.pushToast('Checkpoint Saved', `Chasm #${bp.chasmIndex}`, '#34d399');
+        },
+        onExitCross: (bp, bonusTokens, bonusScore) => {
+          this.tokensRun += bonusTokens;
+          this.score += bonusScore;
+          this.progression.recordChasmCleared(bp.difficulty);
+          this.audio.playGoldenRush();
+          this.camShake = 0.22;
+          this.pushToast('Chasm Cleared!', `+${bonusTokens} Tokens`, '#4ade80');
+        },
+      });
+      if (chasmRes.disposed) {
+        this.world.clearChasmGap();
+        this.parkour.nextChasmDistance = this.distance + 88 + Math.random() * 44;
+      } else {
+        const span = this.parkour.getSpanRange();
+        if (span) this.world.setChasmGap(span.minWorldZ, span.maxWorldZ);
+      }
+    }
 
-        const chunk = this.world.getChunkAtZ(PLAYER_Z);
-        if (chunk) {
-          const matId = chunk.surface.materialId;
-          const strength = Math.min(1.65, 0.8 + impactVel * 0.045);
-          this.player.triggerSquash(Math.max(0.62, 1 - strength * 0.2), -3.5);
-          this.camShake = Math.max(this.camShake, Math.min(0.28, strength * 0.14));
-          this.footsteps.triggerStep(chunk.surface, this.playerX, PLAYER_Z, true, strength, true);
+    // Generalized swept vertical physics across ordinary track AND arbitrary-elevation chasm islands
+    const overChasm = this.parkour.isPlayerOverChasm(PLAYER_Z);
+    const prevY = this.playerY;
 
-          if (this.airTime > 0.52) {
-            this.perfectLandingsRun++;
-            this.addComboPoints(35, true);
-            this.pushToast('Perfect Landing!', '+35', '#7dd3fc');
+    if (overChasm) {
+      const candidates = this.parkour.getCollisionCandidates();
+      if (this.isGrounded) {
+        const support = findSupportingPlatform(this.playerX, PLAYER_Z, this.playerY, candidates);
+        if (support) {
+          this.playerY = support.y;
+          this.activePlatformId = support.id;
+          this.activeGroundY = support.y;
+          this.coyoteTimer = 0.12;
+          this.parkour.markPlatformTouched(support.id);
+        } else {
+          // Stepped off a ledge or disappearing stone dropped away!
+          this.isGrounded = false;
+          this.activePlatformId = null;
+          this.activeGroundY = null;
+          this.coyoteTimer = 0.12;
+        }
+      }
+
+      if (!this.isGrounded) {
+        this.airTime += dt;
+        // Slightly lighter gravity while holding jump near apex for buttery platforming control
+        const gravScale = this.jumpHeld && this.playerVy > 0 ? 0.88 : 1.0;
+        this.playerVy -= GRAVITY * gravScale * dt;
+        const nextY = this.playerY + this.playerVy * dt;
+
+        const contact = resolvePlatformContact(
+          this.playerX,
+          PLAYER_Z,
+          prevY,
+          nextY,
+          this.playerVy,
+          candidates
+        );
+        if (contact.landed && contact.platform) {
+          const impactVel = Math.abs(this.playerVy);
+          const p = contact.platform;
+          this.playerY = contact.supportY;
+          this.playerVy = 0;
+          this.isGrounded = true;
+          this.activePlatformId = p.id;
+          this.activeGroundY = p.y;
+          this.coyoteTimer = 0.12;
+          this.parkour.markPlatformTouched(p.id);
+          this.parkour.triggerPlatformBounce(p.id, Math.min(1, impactVel * 0.05));
+
+          const phys = getMaterialPhysics(p.material);
+          const strength = Math.min(1.65, 0.85 + impactVel * 0.045) * phys.deformScale;
+          this.player.triggerSquash(Math.max(0.58, 1 - strength * 0.18 * phys.landingSquash), -3.5);
+          this.camShake = Math.max(this.camShake, Math.min(0.26, strength * 0.1));
+
+          const platObj = this.parkour.getPlatformById(p.id);
+          if (platObj) {
+            this.footsteps.triggerStep(platObj.surface, this.playerX, PLAYER_Z, true, strength, true);
           }
-          // Marshmallow/foam & jelly give a gentle joyful rebound feel on heavy landings
-          if (matId === 'foam' && impactVel > 13 && !this.isSliding) {
-            this.playerVy = 6.2;
+
+          if (p.material !== this.lastChasmMat) {
+            this.lastChasmMat = p.material;
+            this.textureStreak++;
+            this.pushToast(MATERIALS[p.material].name, phys.traitLabel, MATERIALS[p.material].accentColor);
+          }
+          if (this.airTime > 0.48) {
+            this.perfectLandingsRun++;
+            this.addComboPoints(45, true);
+          }
+          // Material-specific bounce impulse (foam, jelly, slime, lava)
+          if (phys.bounceVelocity > 0 && !this.isSliding && impactVel > 9.5) {
+            this.playerVy = phys.bounceVelocity;
             this.isGrounded = false;
+            this.activePlatformId = null;
+          }
+          this.airTime = 0;
+        } else {
+          this.playerY = nextY;
+          // Show shadow only if hovering above an active platform below
+          const under = findSupportingPlatform(this.playerX, PLAYER_Z, this.playerY, candidates);
+          this.activeGroundY = under ? under.y : null;
+
+          // Detect chasm fall into the abyss -> triggers instant checkpoint retry screen (never wipes full run!)
+          const bp = this.parkour.getBlueprint();
+          const fallLimit = (bp?.minY ?? 0) - 7.5;
+          if (this.playerY < fallLimit) {
+            this.parkour.failed = true;
+            this.chasmFailCooldown = 0.85;
+            this.audio.playCrash();
+            this.camShake = 0.48;
+            this.emitSnapshot();
+            return;
           }
         }
-        this.airTime = 0;
       }
     } else {
-      this.coyoteTimer = 0.08;
+      // Standard endless runner track collision at y = 0
+      this.activePlatformId = null;
+      this.activeGroundY = 0;
+      if (!this.isGrounded) {
+        this.airTime += dt;
+        this.playerVy -= GRAVITY * dt;
+        this.playerY += this.playerVy * dt;
+        if (this.playerY <= 0) {
+          this.playerY = 0;
+          const impactVel = Math.abs(this.playerVy);
+          this.playerVy = 0;
+          this.isGrounded = true;
+          this.coyoteTimer = 0.08;
+
+          const chunk = this.world.getChunkAtZ(PLAYER_Z);
+          if (chunk) {
+            const matId = chunk.surface.materialId;
+            const strength = Math.min(1.65, 0.8 + impactVel * 0.045);
+            this.player.triggerSquash(Math.max(0.62, 1 - strength * 0.2), -3.5);
+            this.camShake = Math.max(this.camShake, Math.min(0.28, strength * 0.14));
+            this.footsteps.triggerStep(chunk.surface, this.playerX, PLAYER_Z, true, strength, true);
+
+            if (this.airTime > 0.52) {
+              this.perfectLandingsRun++;
+              this.addComboPoints(35, true);
+              this.pushToast('Perfect Landing!', '+35', '#7dd3fc');
+            }
+            if (matId === 'foam' && impactVel > 13 && !this.isSliding) {
+              this.playerVy = 6.2;
+              this.isGrounded = false;
+            }
+          }
+          this.airTime = 0;
+        }
+      } else {
+        this.coyoteTimer = 0.08;
+      }
     }
 
     if (this.isSliding) {
@@ -1008,22 +1381,49 @@ export class GameEngine {
       this.slideParticleTimer += dt;
       if (this.isGrounded && this.slideParticleTimer >= 0.08) {
         this.slideParticleTimer = 0;
-        const ch = this.world.getChunkAtZ(PLAYER_Z);
-        if (ch) {
-          this.footsteps.triggerStep(ch.surface, this.playerX, PLAYER_Z, Math.random() > 0.5, 0.55, false);
+        if (overChasm && this.activePlatformId) {
+          const plat = this.parkour.getPlatformById(this.activePlatformId);
+          if (plat) {
+            this.footsteps.triggerStep(plat.surface, this.playerX, PLAYER_Z, Math.random() > 0.5, 0.55, false);
+          }
+        } else {
+          const ch = this.world.getChunkAtZ(PLAYER_Z);
+          if (ch) {
+            this.footsteps.triggerStep(ch.surface, this.playerX, PLAYER_Z, Math.random() > 0.5, 0.55, false);
+          }
         }
       }
       if (this.slideTimer <= 0) this.isSliding = false;
     }
 
-    // Advance procedural world
-    const { activeTheme } = this.world.update(dt, this.speed, PLAYER_Z, this.runTime);
-    this.blendAtmosphere(activeTheme, dt);
+    // Advance procedural world chunks & blend atmosphere toward active biome theme
+    const { activeTheme } = this.world.update(dt, effectiveSpeed, PLAYER_Z, this.runTime);
+    const activeBiome = this.parkour.getActiveBiome();
+    if (activeBiome && (overChasm || this.parkour.chasmEntryZ > -32)) {
+      this.blendAtmosphere(
+        {
+          ...activeTheme,
+          skyTop: activeBiome.skyTop,
+          skyBottom: activeBiome.skyBottom,
+          fogColor: activeBiome.fogColor,
+          fogDensity: activeBiome.fogDensity,
+          keyColor: activeBiome.keyColor,
+          keyIntensity: activeBiome.keyIntensity,
+          hemiSky: activeBiome.hemiSky,
+          hemiGround: activeBiome.hemiGround,
+          rimColor: activeBiome.rimColor,
+          ambientToneHz: activeBiome.ambientToneHz,
+        },
+        dt
+      );
+    } else {
+      this.blendAtmosphere(activeTheme, dt);
+    }
 
-    // Update character & trigger exact footsteps
+    // Update character & trigger exact tactile footsteps on either track chunk or floating island
     this.player.update(
       dt,
-      this.speed,
+      effectiveSpeed,
       this.playerX,
       this.playerY,
       PLAYER_Z,
@@ -1032,6 +1432,19 @@ export class GameEngine {
       this.isSliding,
       this.goldenRushActive,
       (ev) => {
+        if (overChasm && this.activePlatformId) {
+          const plat = this.parkour.getPlatformById(this.activePlatformId);
+          if (!plat) return;
+          const speedFactor = THREE.MathUtils.clamp(effectiveSpeed / BASE_SPEED, 0.9, 1.45);
+          const res = this.footsteps.triggerStep(plat.surface, ev.worldX, ev.worldZ, ev.isLeft, speedFactor, true);
+          if (res.bubblesPopped > 0) {
+            this.bubblesPoppedRun += res.bubblesPopped;
+            this.addComboPoints(res.bubblesPopped * 10, true);
+          } else {
+            this.addComboPoints(res.comboBonus, false);
+          }
+          return;
+        }
         const chunk = this.world.getChunkAtZ(ev.worldZ);
         if (!chunk) return;
         const matId = chunk.surface.materialId;
@@ -1048,7 +1461,7 @@ export class GameEngine {
           }
         }
 
-        const speedFactor = THREE.MathUtils.clamp(this.speed / BASE_SPEED, 0.9, 1.45);
+        const speedFactor = THREE.MathUtils.clamp(effectiveSpeed / BASE_SPEED, 0.9, 1.45);
         const res = this.footsteps.triggerStep(chunk.surface, ev.worldX, ev.worldZ, ev.isLeft, speedFactor, true);
         if (res.bubblesPopped > 0) {
           this.bubblesPoppedRun += res.bubblesPopped;
@@ -1059,7 +1472,8 @@ export class GameEngine {
         } else {
           this.addComboPoints(res.comboBonus, false);
         }
-      }
+      },
+      this.activeGroundY
     );
 
     // Unlocked cosmetic trail particles
@@ -1072,8 +1486,10 @@ export class GameEngine {
       }
     }
 
-    // Collisions with obstacles & collectible tokens
-    this.checkCollisions();
+    // Collisions with standard track obstacles & collectible tokens (skipped over open chasm)
+    if (!overChasm) {
+      this.checkCollisions();
+    }
 
     // Update particles & camera
     this.particles.update(dt, dz);
@@ -1297,6 +1713,7 @@ export class GameEngine {
 
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('blur', this.handleBlur);
     window.removeEventListener('pointerup', this.handlePointerUp);
 
@@ -1308,6 +1725,7 @@ export class GameEngine {
     canvas.removeEventListener('pointermove', this.handlePointerMove);
     canvas.removeEventListener('webglcontextlost', this.handleContextLost);
 
+    this.parkour.dispose();
     this.world.dispose();
     this.labSurface.dispose();
     this.player.dispose();

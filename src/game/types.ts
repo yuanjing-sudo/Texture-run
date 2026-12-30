@@ -1,3 +1,5 @@
+import type { ParkourHudState } from './ParkourTypes';
+
 export type MaterialId =
   | 'sand'
   | 'slime'
@@ -202,6 +204,9 @@ export interface SaveData {
   };
   audio: AudioSettings;
   quality: QualityLevel;
+  totalChasmsCleared?: number;
+  totalChasmRetries?: number;
+  highestChasmDifficulty?: number;
 }
 
 export interface FloatingToast {
@@ -248,6 +253,8 @@ export interface GameSnapshot {
   labActiveComboId: string | null;
   labLastImpact: number;
   fps: number;
+  parkour: ParkourHudState;
+  hasSavedCheckpoint: boolean;
 }
 
 export interface LabConfig {

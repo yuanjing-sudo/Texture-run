@@ -315,15 +315,23 @@ export class PlayerModel {
     isGrounded: boolean,
     isSliding: boolean,
     goldenRush: boolean,
-    onFootstep?: (ev: FootstepEvent) => void
+    onFootstep?: (ev: FootstepEvent) => void,
+    groundY: number | null = 0
   ) {
     this.root.position.set(playerX, 0, playerZ);
     this.bodyPivot.position.y = playerY;
 
-    // Contact shadow stays grounded and scales softly with jump height
-    const heightScale = THREE.MathUtils.clamp(1 - playerY * 0.14, 0.42, 1.0);
-    this.shadowPlane.scale.setScalar(heightScale);
-    (this.shadowPlane.material as THREE.MeshBasicMaterial).opacity = 0.58 * heightScale;
+    // Contact shadow tracks the supporting platform surface or hides cleanly over open chasms
+    if (groundY === null) {
+      this.shadowPlane.visible = false;
+    } else {
+      this.shadowPlane.visible = true;
+      this.shadowPlane.position.y = groundY + 0.035;
+      const heightAbove = Math.max(0, playerY - groundY);
+      const heightScale = THREE.MathUtils.clamp(1 - heightAbove * 0.14, 0.42, 1.0);
+      this.shadowPlane.scale.setScalar(heightScale);
+      (this.shadowPlane.material as THREE.MeshBasicMaterial).opacity = 0.58 * heightScale;
+    }
 
     // Spring squash & stretch recovery
     const stiffness = 175;

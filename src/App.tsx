@@ -14,10 +14,12 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { CharactersModal, CollectionModal, SettingsModal } from './components/Modals';
+import { ParkourHud } from './components/ParkourHud';
 import { TextureLabOverlay } from './components/TextureLabOverlay';
 import { TitleLockup } from './components/TitleLockup';
 import { GameEngine } from './game/GameEngine';
 import { MATERIALS, WORLD_THEMES } from './game/MaterialRegistry';
+import { INITIAL_PARKOUR_HUD } from './game/ParkourTypes';
 import { createDefaultSave } from './game/SaveManager';
 import type { GameSnapshot, LabConfig, SaveData } from './game/types';
 
@@ -45,6 +47,8 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
   labActiveComboId: null,
   labLastImpact: 0,
   fps: 60,
+  parkour: INITIAL_PARKOUR_HUD,
+  hasSavedCheckpoint: false,
 };
 
 export function App() {
@@ -127,6 +131,16 @@ export function App() {
                 <Play className="h-5 w-5 fill-current" />
                 <span>Play</span>
               </button>
+
+              {snapshot.hasSavedCheckpoint && (
+                <button
+                  onClick={() => engineRef.current?.resumeSavedCheckpoint()}
+                  className="btn-tactile flex items-center gap-2 rounded-2xl bg-cyan-400 px-5 py-3.5 font-display text-sm font-extrabold text-slate-950 border-2 border-slate-900 shadow-[0_4px_0_rgba(15,23,42,0.35)] cursor-pointer"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>Resume Chasm</span>
+                </button>
+              )}
 
               <button
                 onClick={() => engineRef.current?.openLab()}
@@ -266,6 +280,19 @@ export function App() {
             )}
           </div>
         </div>
+      )}
+
+      {/* CHASM PARKOUR HUD, RETRY MODAL & MOBILE CONTROLS */}
+      {snapshot.mode === 'playing' && (
+        <ParkourHud
+          parkour={snapshot.parkour}
+          onRetry={() => engineRef.current?.retryChasm()}
+          onAbandonToMenu={() => engineRef.current?.returnToMenu()}
+          onToggleAutoRetry={(enabled) => engineRef.current?.setAutoRetry(enabled)}
+          onMobileMove={(dir) => engineRef.current?.mobileMove(dir)}
+          onMobileJump={() => engineRef.current?.mobileJump()}
+          onMobileJumpRelease={() => engineRef.current?.mobileJumpRelease()}
+        />
       )}
 
       {/* PAUSE MODAL */}
