@@ -1508,7 +1508,7 @@ export class GameEngine {
           const plat = this.parkour.getPlatformById(this.activePlatformId);
           if (!plat) return;
           const speedFactor = THREE.MathUtils.clamp(effectiveSpeed / BASE_SPEED, 0.9, 1.45);
-          const res = this.footsteps.triggerStep(plat.surface, ev.worldX, ev.worldZ, ev.isLeft, speedFactor, true);
+          const res = this.footsteps.triggerStep(plat.surface, ev.worldX - getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, speedFactor, true);
           if (res.bubblesPopped > 0) {
             this.bubblesPoppedRun += res.bubblesPopped;
             this.addComboPoints(res.bubblesPopped * 10, true);
