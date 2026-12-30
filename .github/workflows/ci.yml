@@ -61,6 +61,12 @@ jobs:
       - name: Fetch licensed PBR assets
         if: hashFiles('scripts/fetch-polyhaven-assets.mjs') != ''
         run: npm run assets:download
+      - name: Fetch curated CC0 3D environment library
+        run: npm run assets:models
+      - name: Fetch expanded Kenney CC0 sound library
+        run: npm run assets:audio
+      - name: Fetch recorded CC0 biome ambience
+        run: npm run assets:ambience
       - name: Type-check
         run: npm run lint
       - name: Parkour unit tests
