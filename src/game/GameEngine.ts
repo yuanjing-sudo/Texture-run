@@ -1146,7 +1146,7 @@ export class GameEngine {
       this.player.update(dt, menuSpeed, this.playerX + this.world.getTrackOffset(PLAYER_Z), 0, PLAYER_Z, this.lateralVel, true, false, false, (ev) => {
         const ch = this.world.getChunkAtZ(ev.worldZ);
         if (ch) {
-          this.footsteps.triggerStep(ch.surface, ev.worldX + this.world.getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, 0.95, false);
+          this.footsteps.triggerStep(ch.surface, ev.worldX, ev.worldZ, ev.isLeft, 0.95, false);
         }
       });
       this.particles.update(dt, menuSpeed * dt);
@@ -1529,7 +1529,7 @@ export class GameEngine {
         }
 
         const speedFactor = THREE.MathUtils.clamp(effectiveSpeed / BASE_SPEED, 0.9, 1.45);
-        const res = this.footsteps.triggerStep(chunk.surface, ev.worldX + this.world.getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, speedFactor, true);
+        const res = this.footsteps.triggerStep(chunk.surface, ev.worldX, ev.worldZ, ev.isLeft, speedFactor, true);
         if (res.bubblesPopped > 0) {
           this.bubblesPoppedRun += res.bubblesPopped;
           this.addComboPoints(res.bubblesPopped * 10, true);
