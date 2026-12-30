@@ -989,33 +989,40 @@ export class GameEngine {
     this.pushToast('Golden Rush!', '+3x multiplier', '#fde047');
   }
 
-  private triggerGameOver() {
-    this.mode = 'gameover';
+  private updateRopeSwing(dt: number) {
+    this.ropeSwingTimer = Math.max(0, this.ropeSwingTimer - dt);
+    const progress = 1 - this.ropeSwingTimer / this.ropeSwingDuration;
+    const arc = Math.sin(progress * Math.PI);
+    const sway = Math.sin(progress * Math.PI * 2);
+    this.playerX = THREE.MathUtils.clamp(this.ropeSwingStartX + sway * 0.78, -LANE_WIDTH, LANE_WIDTH);
+    this.lateralVel = sway * 0.78 * Math.PI * 2 / this.ropeSwingDuration;
+    this.playerY = 1.55 + arc * 1.75;
+    this.playerVy = 0;
+    this.isGrounded = false;
+    this.isSliding = false;
+    this.activeGroundY = null;
+    if (this.ropeSwingTimer <= 0) {
+      this.playerY = 1.2;
+      this.playerVy = 8.6;
+      this.targetLane = THREE.MathUtils.clamp(Math.round(this.playerX / LANE_WIDTH), -1, 1);
+      this.coyoteTimer = 0;
+      this.audio.playRopeRelease();
+      this.pushToast('Release!', 'Perfect timing — keep the momentum', '#fde68a');
+    }
+  }
+
+  private triggerRecovery() {
+    // Collisions are recoverable stumbles, never the end of an endless run.
     this.audio.playCrash();
-    this.camShake = 0.65;
-    this.hitstopTimer = 0.06;
-
-    const bonusTokens = Math.floor(this.distance * 0.08) + Math.floor(this.bubblesPoppedRun * 0.35);
-    const totalEarned = this.tokensRun + bonusTokens;
-    const finalScore = Math.round(this.score);
-    const finalDist = Math.round(this.distance);
-
-    const { isNewBest, newAchievements } = this.progression.finalizeRun(finalScore, finalDist, totalEarned);
-    this.runSummary = {
-      score: finalScore,
-      distance: finalDist,
-      bestScore: this.progression.data.bestScore,
-      bestDistance: this.progression.data.bestDistance,
-      isNewBest,
-      tokensEarned: totalEarned,
-      bubblesPopped: this.bubblesPoppedRun,
-      nearMisses: this.nearMissesRun,
-      perfectLandings: this.perfectLandingsRun,
-      maxCombo: this.maxCombo,
-      texturesEncountered: Array.from(this.texturesEncounteredRun),
-      newAchievements,
-    };
-    this.emitSnapshot();
+    this.camShake = 0.42;
+    this.hitstopTimer = 0.045;
+    this.recoveryInvulnerability = 1.05;
+    this.isGrounded = false;
+    this.isSliding = false;
+    this.slideTimer = 0;
+    this.playerVy = 6.2;
+    this.player.triggerSquash(0.72, -3.6);
+    this.pushToast('Quick Recovery', 'Keep moving — the run continues!', '#a7f3d0');
   }
 
   private emitSnapshot() {
@@ -1521,7 +1528,8 @@ export class GameEngine {
           this.addComboPoints(res.comboBonus, false);
         }
       },
-      this.activeGroundY
+      this.activeGroundY,
+      this.ropeSwingTimer > 0
     );
 
     // Unlocked cosmetic trail particles
