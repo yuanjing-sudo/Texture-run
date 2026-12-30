@@ -1264,7 +1264,7 @@ export class GameEngine {
             tokensAtEntry: this.tokensRun,
             comboAtEntry: this.combo,
           });
-          this.audio.playDiscovery();
+          this.audio.playCheckpoint();
           this.pushToast('Checkpoint Saved', `Chasm #${bp.chasmIndex}`, '#34d399');
         },
         onExitCross: (bp, bonusTokens, bonusScore) => {
@@ -1350,7 +1350,9 @@ export class GameEngine {
             this.textureStreak++;
             this.pushToast(MATERIALS[p.material].name, phys.traitLabel, MATERIALS[p.material].accentColor);
           }
-          if (this.airTime > 0.48) {
+          const perfectLanding = this.airTime > 0.48;
+          this.audio.playLanding(strength, perfectLanding);
+          if (perfectLanding) {
             this.perfectLandingsRun++;
             this.addComboPoints(45, true);
           }
@@ -1403,7 +1405,9 @@ export class GameEngine {
             this.camShake = Math.max(this.camShake, Math.min(0.28, strength * 0.14));
             this.footsteps.triggerStep(chunk.surface, this.playerX, PLAYER_Z, true, strength, true);
 
-            if (this.airTime > 0.52) {
+            const perfectLanding = this.airTime > 0.52;
+            this.audio.playLanding(strength, perfectLanding);
+            if (perfectLanding) {
               this.perfectLandingsRun++;
               this.addComboPoints(35, true);
               this.pushToast('Perfect Landing!', '+35', '#7dd3fc');

@@ -79,13 +79,13 @@ The game has no final level. Progress is measured by distance, score, cleared ch
 The production workflows prepare a substantial, locally hosted asset collection instead of hotlinking media during play:
 
 - **500+ curated 3D environment props** from Kenney's CC0 Nature, Platformer, Castle, Space and Prototype packs. The selected GLB models are downloaded from a public self-contained model mirror, validated by GLB signature and catalog size, and indexed in a generated manifest.
-- **200+ local recorded audio files**: 150+ CC0 UI sounds from Kenney Interface Sounds and UI Audio, alongside the existing material-specific surface Foley and fourteen recorded CC0 ambience beds. Original pack license files are preserved beside the downloaded audio.
+- **250+ local audio assets across separate roles**: 150+ CC0 UI recordings, 70+ curated gameplay Foley recordings, the liquid splash/slime set, and fourteen recorded CC0 ambience beds. These are counted separately so UI clicks are not presented as gameplay sound variety. Original source license files and manifests are preserved.
 - **14 recorded CC0 ambience beds** covering forest, birds, cave, wind, rain, water, waves, fire and other environmental layers. Their source credit sheet is bundled with the game.
 - Existing **Poly Haven CC0 scanned PBR materials** remain locally bundled, with procedural shader fallbacks for every surface.
 
 \`WorldAssetLibrary\` streams only a small biome-relevant selection of GLB models per active world chunk, caches shared geometry/materials, and leaves procedural props visible until curated models finish loading. This keeps the full library available without loading hundreds of models into memory at once. If an asset is missing, the procedural world remains playable.
 
-Audio uses local recorded ambience loops that crossfade when biomes change. The UI Foley library is loaded on demand and uses short randomized variations. No third-party audio is hotlinked at runtime.
+Audio uses two local recorded ambience layers per biome, crossfaded together when biomes change. Gameplay footsteps combine randomized recorded surface takes with restrained material-specific tactile accents; jumps, landings, slides, pickups, near-misses, power-ups, crashes and checkpoints have separate cue pools. Recent takes are avoided to reduce repetition, and the UI Foley library is loaded on demand. No third-party audio is hotlinked at runtime.
 
 Prepare the complete asset set locally with:
 

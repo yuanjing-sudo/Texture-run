@@ -14,7 +14,8 @@
     "assets:models": "node scripts/fetch-kenney-model-library.mjs",
     "assets:audio": "node scripts/fetch-kenney-audio-library.mjs",
     "assets:ambience": "node scripts/fetch-ambient-library.mjs",
-    "assets:all": "npm run assets:download && npm run assets:models && npm run assets:audio && npm run assets:ambience"
+    "assets:all": "npm run assets:download && npm run assets:models && npm run assets:audio && npm run assets:ambience && npm run assets:gameplay-audio",
+    "assets:gameplay-audio": "node scripts/fetch-gameplay-foley.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
