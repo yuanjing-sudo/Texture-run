@@ -1148,9 +1148,10 @@ export class GameEngine {
       this.player.update(dt, menuSpeed, menuWorldX, 0, PLAYER_Z, this.lateralVel, true, false, false, (ev) => {
         const ch = this.world.getChunkAtZ(ev.worldZ);
         if (ch) {
-          this.footsteps.triggerStep(ch.surface, ev.worldX + getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, 0.95, false);
+          this.footsteps.triggerStep(ch.surface, ev.worldX - getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, 0.95, false);
         }
       });
+      this.player.root.rotation.y = getTrackHeading(PLAYER_Z);
       this.particles.update(dt, menuSpeed * dt);
 
       // Scenic 3/4 hero angle leaving clean upper-left negative space for the title lockup
@@ -1467,6 +1468,8 @@ export class GameEngine {
 
     // Advance procedural world chunks & blend atmosphere toward active biome theme
     const { activeTheme } = this.world.update(dt, effectiveSpeed, PLAYER_Z, this.runTime);
+    this.parkour.group.position.x = getTrackOffset(this.parkour.group.position.z);
+    this.parkour.group.rotation.y = getTrackHeading(this.parkour.group.position.z);
     const activeBiome = this.parkour.getActiveBiome();
     if (activeBiome && (overChasm || this.parkour.chasmEntryZ > -32)) {
       this.blendAtmosphere(
@@ -1531,7 +1534,7 @@ export class GameEngine {
         }
 
         const speedFactor = THREE.MathUtils.clamp(effectiveSpeed / BASE_SPEED, 0.9, 1.45);
-        const res = this.footsteps.triggerStep(chunk.surface, ev.worldX, ev.worldZ, ev.isLeft, speedFactor, true);
+        const res = this.footsteps.triggerStep(chunk.surface, ev.worldX - getTrackOffset(ev.worldZ), ev.worldZ, ev.isLeft, speedFactor, true);
         if (res.bubblesPopped > 0) {
           this.bubblesPoppedRun += res.bubblesPopped;
           this.addComboPoints(res.bubblesPopped * 10, true);
@@ -1545,6 +1548,7 @@ export class GameEngine {
       this.activeGroundY,
       this.ropeSwingTimer > 0
     );
+    this.player.root.rotation.y = getTrackHeading(PLAYER_Z);
 
     // Unlocked cosmetic trail particles
     const trail = TRAILS.find((t) => t.id === this.progression.data.selectedTrail);
@@ -1720,11 +1724,11 @@ export class GameEngine {
       this.camera.updateProjectionMatrix();
     }
 
-    const desiredX = this.playerX * 0.62 * strength;
+    const desiredX = (this.playerX + getTrackOffset(PLAYER_Z)) * 0.62 * strength;
     const desiredY = 5.6 + this.playerY * 0.35;
     const desiredZ = 10.6;
 
-    this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, desiredX + getTrackOffset(PLAYER_Z) * strength, 6.5, dt) + shakeX;
+    this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, desiredX, 6.5, dt) + shakeX;
     this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, desiredY, 6.0, dt) + shakeY;
     this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, desiredZ, 6.0, dt);
     this.camera.lookAt(this.playerX * 0.45, 1.35 + this.playerY * 0.25, -8.5);
