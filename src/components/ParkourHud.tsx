@@ -42,6 +42,8 @@ export function ParkourHud({
               {parkour.approaching ? 'Chasm Ahead' : parkour.variationLabel}
             </span>
             <span aria-hidden="true" className="text-slate-500 text-xs">·</span>
+            <span className="font-mono-num text-[10px] font-bold tracking-wide text-emerald-300">ENDLESS #{parkour.chasmIndex}</span>
+            <span aria-hidden="true" className="text-slate-500 text-xs">·</span>
             <span className="text-[11px] font-semibold text-slate-200">{parkour.biomeName}</span>
             <span aria-hidden="true" className="text-slate-500 text-xs">·</span>
             <span className="font-mono-num text-[11px] font-bold text-amber-300">T{parkour.difficulty}</span>
